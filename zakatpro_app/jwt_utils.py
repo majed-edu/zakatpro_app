@@ -37,3 +37,4 @@ def decode_token(token):
         raise frappe.PermissionError("Token expired")
     except InvalidTokenError:
         raise frappe.PermissionError("Invalid token")
+

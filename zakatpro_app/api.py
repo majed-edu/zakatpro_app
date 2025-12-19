@@ -1,5 +1,7 @@
 # API Router – Do NOT put logic here
 # This file exists only to expose submodules properly
+# تجميع كل ملفات الـ API الفرعية الموجودة في المجلد api/ وجعلها متاحة للنظام من مكان واحد.
+
 
 from .api import auth
 from .api import zakat

@@ -8,6 +8,14 @@ app_license = "mit"
 # ----------------------------------------------------------
 # DOCTYPE MODULE OVERRIDES
 # ----------------------------------------------------------
+'''
+ملف hooks.py هو الذي:
+يعرف التطبيق.
+يربط الجداول بملفات الكود.
+يفعل نظام الحماية (Guard).
+يضمن انتقال الإعدادات المهمة بين الأجهزة.
+'''
+
 override_doctype_module = {
     "Zakat Record": "zakatpro_app.zakat_pro",
     "Cart": "zakatpro_app.zakat_pro",
