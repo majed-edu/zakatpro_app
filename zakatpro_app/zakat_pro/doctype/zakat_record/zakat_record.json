@@ -1,0 +1,140 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "ZR-.########",
+ "creation": "2025-11-30 21:26:08.592071",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "calculation_snapshot",
+  "zakat_type",
+  "price_source",
+  "nisab",
+  "zakat_amount",
+  "amount_paid",
+  "outstanding_amount",
+  "calculation_method",
+  "notes",
+  "status",
+  "valuation_date",
+  "order_number"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "calculation_snapshot",
+   "fieldtype": "Link",
+   "label": "Calculation Snapshot",
+   "options": "Calculation Snapshot"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "label": "Zakat Type",
+   "options": "Zakat Type"
+  },
+  {
+   "fieldname": "price_source",
+   "fieldtype": "Link",
+   "label": "Price Source",
+   "options": "Price Source"
+  },
+  {
+  "fieldname": "currency",
+  "fieldtype": "Link",
+  "label": "Currency",
+  "options": "Currency",
+  "reqd": 1,
+  "in_list_view": 1
+  },
+
+  {
+   "fieldname": "nisab",
+   "fieldtype": "Currency",
+   "label": "Nisab"
+  },
+  {
+   "fieldname": "zakat_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Zakat Amount",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "\u064a\u062a\u0645 \u062a\u0639\u0628\u0626\u062a\u0647 \u0645\u0646 Payment Transaction.",
+   "fieldname": "amount_paid",
+   "fieldtype": "Currency",
+   "label": "Amount Paid"
+  },
+  {
+   "description": "total_amount - paid_amount",
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding Amount"
+  },
+  {
+   "fieldname": "calculation_method",
+   "fieldtype": "Data",
+   "label": "Calculation Method"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Notes"
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nPending\nPartial\nPaid\nCancelled\nFailed"
+  },
+  {
+   "fieldname": "valuation_date",
+   "fieldtype": "Date",
+   "label": "Valuation Date"
+  },
+  {
+   "fieldname": "order_number",
+   "fieldtype": "Data",
+   "label": "Order Number",
+   "reqd": 1,
+   "unique": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-07 21:56:29.460237",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Record",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

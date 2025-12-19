@@ -1,0 +1,35 @@
+app_name = "zakatpro_app"
+app_title = "Zakat Pro"
+app_publisher = "mohammed alhomri"
+app_description = "my project and friends"
+app_email = "mohammed@gmail.com"
+app_license = "mit"
+
+# ----------------------------------------------------------
+# DOCTYPE MODULE OVERRIDES
+# ----------------------------------------------------------
+override_doctype_module = {
+    "Zakat Record": "zakatpro_app.zakat_pro",
+    "Cart": "zakatpro_app.zakat_pro",
+    "Cart Item": "zakatpro_app.zakat_pro",
+    "Payment": "zakatpro_app.zakat_pro",
+    "Payment Allocation": "zakatpro_app.zakat_pro",
+    "Payment Transaction": "zakatpro_app.zakat_pro",
+    "Receipt": "zakatpro_app.zakat_pro",
+    "UserProfile": "zakatpro_app.zakat_pro",
+    "Zakat Type": "zakatpro_app.zakat_pro",
+    "Price Source": "zakatpro_app.zakat_pro",
+    "ChatbotLog": "zakatpro_app.zakat_pro",
+    "ZakatNisabHistory": "zakatpro_app.zakat_pro",
+    "AdminNotification": "zakatpro_app.zakat_pro"
+}
+doc_events = {
+    "Zakat Type": {
+        "before_save": "zakatpro_app.guard.nisab_guard.prevent_manual_change"
+    }
+}
+fixtures = [
+    "Zakat Type",
+    "Price Source",
+    "ChatbotSettings"
+]

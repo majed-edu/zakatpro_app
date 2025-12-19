@@ -1,0 +1,63 @@
+{
+  "doctype": "DocType",
+  "name": "ChatbotSettings",
+  "module": "Zakat Pro",
+  "custom": 0,
+  "autoname": "single",
+  "issingle": 1,
+  "allow_rename": 0,
+  "engine": "InnoDB",
+  "index_web_pages_for_search": 0,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "read_only": 0,
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Chatbot Enabled",
+      "default": "0",
+      "reqd": 1
+    },
+    {
+      "fieldname": "updated_at",
+      "fieldtype": "Datetime",
+      "label": "Last Updated At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "updated_by",
+      "fieldtype": "Link",
+      "label": "Updated By",
+      "options": "User",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "Zakat Admin",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0,
+      "print": 0,
+      "email": 0,
+      "share": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0,
+      "print": 0,
+      "email": 0,
+      "share": 0
+    }
+  ]
+}
