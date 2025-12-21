@@ -13,12 +13,11 @@ def get_default_currency():
     """
     Resolve system default currency.
     """
-    return frappe.db.get_default("currency") or "YE"
+    return frappe.db.get_default("currency") or "YER"
 
 def resolve_zakat_type(code: str):
     """
     Resolve Zakat Type by code only.
-    شرعًا: لا اجتهاد، النوع يجب أن يكون معرفًا صراحة.
     """
     if not code:
         return None
@@ -31,13 +30,15 @@ def resolve_zakat_type(code: str):
 
 
 def get_latest_gold_price():
+    # 👇👇 هنا كان الخطأ وتم إصلاحه 👇👇
     record = frappe.get_all(
         "Price Source",
         filters={"asset_type": "gold"},
         fields=["value", "currency"],
-        order_by="effective_date desc",
+        order_by="creation desc",  # ✅ تم التعديل: الترتيب بوقت السيرفر (الأدق)
         limit_page_length=1
     )
+    # 👆👆 الآن سيجلب السعر 35,000 بدقة 👆👆
 
     if not record:
         return None, None
@@ -109,7 +110,7 @@ def calculate(type=None, payload=None, **kwargs):
         # -------------------------------------------------
         # STRICT SHARIA CALCULATION
         # -------------------------------------------------
-        inner = payload  # ✅ التصحيح النهائي (لا payload داخل payload)
+        inner = payload 
 
         # ===== GOLD =====
         if ztype == "gold":
@@ -138,7 +139,7 @@ def calculate(type=None, payload=None, **kwargs):
             if amount <= 0:
                 return resp_error("Cash amount must be greater than zero", 422)
 
-            nisab = 85 * gold_price  # ✔ فقط للمقارنة
+            nisab = 85 * gold_price 
             zakat_amount = (
                 0 if amount < nisab
                 else round(amount * 0.025, 2)
@@ -207,7 +208,6 @@ def calculate(type=None, payload=None, **kwargs):
         })
 
     except Exception:
-        # آخر خط دفاع — لا انهيار للنظام
         frappe.log_error(
             frappe.get_traceback(),
             "Zakat Calculator Fatal Error"

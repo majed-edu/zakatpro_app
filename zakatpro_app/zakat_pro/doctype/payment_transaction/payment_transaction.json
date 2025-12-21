@@ -83,7 +83,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-14 16:50:44.304274",
+ "modified": "2025-12-21 00:26:03.405023",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Payment Transaction",
@@ -101,6 +101,15 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zakat Admin",
+   "share": 1
   }
  ],
  "row_format": "Dynamic",

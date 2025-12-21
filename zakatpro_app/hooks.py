@@ -41,3 +41,33 @@ fixtures = [
     "Price Source",
     "ChatbotSettings"
 ]
+
+
+# new 
+app_include_js = "/assets/zakatpro_app/js/redirect.js"
+app_include_css = [
+    "/assets/zakatpro_app/css/hide_welcome_workspace.css"
+]
+app_include_js = "/assets/zakatpro_app/js/hide_welcome.js"
+# app_include_js = "/assets/zakatpro_app/js/force_redirect.js"
+app_include_js = [
+    "/assets/zakatpro_app/js/force_redirect.js"
+]
+
+
+# توجيه الصفحة الرئيسية حسب الدور
+role_home_page = {
+    "Zakat Admin": "/app/page3",   # 👈 أضفنا /app/ قبل اسم الصفحة
+    "System Manager": "/app/home"
+}
+
+
+role_home_page = {
+    "Zakat Admin": "/dashboard"
+}
+
+# تشغيل دالة التوجيه عند بدء الجلسة
+# on_session_creation = "zakatpro_app.redirect.on_login"
+
+
+app_include_js = "/assets/zakatpro_app/js/bouncer.js"

@@ -7,7 +7,7 @@ from .zakat import calculate
 from .cart import cart_create, cart_current,_validate_cart,remove_cart_item
 from .payment import payment_create, payment_confirm
 from .types import zakat_types_list, zakat_type_get   
-from .price import price_source_latest
+from .price import price_source_latest, update_price
 from .user_profile import user_profile_get, user_profile_update,user_profile_verify,user_password_change
 from .chatbot import chatbot_log_save,chatbot_log_get
 from .payment_transaction import pay_zakat_record

@@ -18,7 +18,8 @@
   "notes",
   "status",
   "valuation_date",
-  "order_number"
+  "order_number",
+  "currency"
  ],
  "fields": [
   {
@@ -46,14 +47,13 @@
    "options": "Price Source"
   },
   {
-  "fieldname": "currency",
-  "fieldtype": "Link",
-  "label": "Currency",
-  "options": "Currency",
-  "reqd": 1,
-  "in_list_view": 1
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
   },
-
   {
    "fieldname": "nisab",
    "fieldtype": "Currency",
@@ -112,7 +112,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-07 21:56:29.460237",
+ "modified": "2025-12-21 00:24:51.183395",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Zakat Record",
@@ -128,6 +128,28 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zakat Admin",
    "share": 1,
    "write": 1
   }
