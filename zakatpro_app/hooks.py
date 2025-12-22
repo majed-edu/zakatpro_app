@@ -72,5 +72,3 @@ fixtures = [
 
 # app_include_js = "/assets/zakatpro_app/js/bouncer.js"
 
-redirect_after_login = "zakatpro_app.auth_admin.redirect_after_login"
-app_include_js = ["assets/zakatpro_app/js/custom_desk.js"]
