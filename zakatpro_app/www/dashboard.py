@@ -1,5 +1,10 @@
 import frappe
 
 def get_context(context):
-    # هنا سنضع لاحقاً كود الحماية وجلب سعر الذهب
+    user = frappe.session.user
+
+    # التحقق من الرول بالطريقة الصحيحة
+    if "Zakat Admin" not in frappe.get_roles(user):
+        frappe.throw("غير مصرح", frappe.PermissionError)
+
     context.title = "لوحة التحكم"
