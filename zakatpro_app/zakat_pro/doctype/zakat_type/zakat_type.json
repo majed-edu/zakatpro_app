@@ -1,96 +1,141 @@
 {
-  "doctype": "DocType",
-  "name": "Zakat Type",
-  "module": "Zakat Pro",
-  "custom": 1,
-
-  "allow_rename": 1,
-  "read_only": 0,
-
-  "field_order": [
-    "code",
-    "title",
-    "asset_type",
-    "calculation_mode",
-    "description",
-    "is_active",
-    "input_schema",
-    "created_by"
-  ],
-
-  "fields": [
-    {
-      "fieldname": "code",
-      "fieldtype": "Data",
-      "label": "Code",
-      "unique": 1,
-      "reqd": 1
-    },
-    {
-      "fieldname": "title",
-      "fieldtype": "Data",
-      "label": "Title",
-      "reqd": 1
-    },
-    {
-      "fieldname": "asset_type",
-      "fieldtype": "Select",
-      "label": "Asset Type",
-      "options": "cash\ngold\nsilver\ntrade\nlivestock",
-      "reqd": 1
-    },
-    {
-      "fieldname": "calculation_mode",
-      "fieldtype": "Select",
-      "label": "Calculation Mode",
-      "options": "fixed_rate\nprogressive\ncustom",
-      "default": "fixed_rate",
-      "reqd": 1
-    },
-    {
-      "fieldname": "description",
-      "fieldtype": "Text",
-      "label": "Description"
-    },
-    {
-      "fieldname": "is_active",
-      "fieldtype": "Check",
-      "label": "Active",
-      "default": "1"
-    },
-    {
-      "fieldname": "input_schema",
-      "fieldtype": "Long Text",
-      "label": "Input Schema (JSON)",
-      "default": "[]",
-      "description": "JSON Array describing calculator inputs. Example: [{\"name\":\"weight\",\"type\":\"number\",\"label\":\"Weight (g)\",\"required\":true}]"
-    },
-    {
-      "fieldname": "created_by",
-      "fieldtype": "Link",
-      "label": "Created By",
-      "options": "User",
-      "read_only": 1
-    }
-  ],
-
-  "permissions": [
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 1
-    },
-    {
-      "role": "Administrator",
-      "read": 1,
-      "write": 1,
-      "create": 1
-    },
-    {
-      "role": "Accounts User",
-      "read": 1
-    }
-  ]
+ "doctype": "DocType",
+ "name": "Zakat Type",
+ "module": "Zakat Pro",
+ "custom": 1,
+ "allow_rename": 1,
+ "read_only": 0,
+ "autoname": "field:code",
+ "field_order": [
+  "code",
+  "title",
+  "is_active",
+  "section_break_config",
+  "asset_type",
+  "calculation_mode",
+  "unit",
+  "column_break_1",
+  "threshold",
+  "zakat_rate",
+  "initial_price",
+  "section_break_schema",
+  "input_schema",
+  "description",
+  "created_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "unique": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Unique Identifier (e.g. GOLD, FITR, CROPS_RAIN)"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "section_break_config",
+   "fieldtype": "Section Break",
+   "label": "Configuration"
+  },
+  {
+   "fieldname": "asset_type",
+   "fieldtype": "Select",
+   "label": "Asset Type",
+   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock",
+   "reqd": 1
+  },
+  {
+   "fieldname": "calculation_mode",
+   "fieldtype": "Select",
+   "label": "Calculation Mode",
+   "options": "fixed_rate\nweight_based\namount_based\ncount_based\nlivestock_table\ncustom_logic",
+   "default": "fixed_rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "default": "Gram"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "threshold",
+   "fieldtype": "Float",
+   "label": "Nisab",
+   "reqd": 1,
+   "default": "0",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "initial_price",
+   "fieldtype": "Float",
+   "label": "Current Market Price",
+   "description": "Enter the current price here. The system will auto-create a Price Source record.",
+   "bold": 1
+  },
+  {
+   "fieldname": "zakat_rate",
+   "fieldtype": "Float",
+   "label": "Rate",
+   "reqd": 1,
+   "default": "0.025",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "section_break_schema",
+   "fieldtype": "Section Break",
+   "label": "App Configuration"
+  },
+  {
+   "fieldname": "input_schema",
+   "fieldtype": "Code",
+   "label": "Input Schema (JSON)",
+   "options": "JSON",
+   "default": "[]"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "created_by",
+   "fieldtype": "Link",
+   "label": "Created By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1
+  },
+  {
+   "role": "Administrator", "read": 1, "write": 1, "create": 1
+  }
+ ]
 }
