@@ -31,11 +31,27 @@ override_doctype_module = {
     "ZakatNisabHistory": "zakatpro_app.zakat_pro",
     "AdminNotification": "zakatpro_app.zakat_pro"
 }
+
+# doc_events = {
+#     "Zakat Type": {
+#         "before_save": "zakatpro_app.guard.nisab_guard.prevent_manual_change"
+#     },
+#     "Price Source": {
+#         "on_update": "zakatpro_app.guard.nisab_guard.log_price_change"
+#     }
+# }
+
 doc_events = {
     "Zakat Type": {
         "before_save": "zakatpro_app.guard.nisab_guard.prevent_manual_change"
+    },
+    "Price Source": {
+        "before_save": "zakatpro_app.guard.nisab_guard.log_price_change"
     }
 }
+
+
+
 fixtures = [
     "Zakat Type",
     "Price Source",
@@ -43,32 +59,6 @@ fixtures = [
 ]
 
 
-# new 
-# app_include_js = "/assets/zakatpro_app/js/redirect.js"
-# app_include_css = [
-#     "/assets/zakatpro_app/css/hide_welcome_workspace.css"
-# ]
-# app_include_js = "/assets/zakatpro_app/js/hide_welcome.js"
-# # app_include_js = "/assets/zakatpro_app/js/force_redirect.js"
-# app_include_js = [
-#     "/assets/zakatpro_app/js/force_redirect.js"
-# ]
 
-
-# توجيه الصفحة الرئيسية حسب الدور
-# role_home_page = {
-#     "Zakat Admin": "/app/page3",   # 👈 أضفنا /app/ قبل اسم الصفحة
-#     "System Manager": "/app/home"
-# }
-
-
-# role_home_page = {
-#     "Zakat Admin": "/dashboard"
-# }
-
-# تشغيل دالة التوجيه عند بدء الجلسة
-# on_session_creation = "zakatpro_app.redirect.on_login"
-
-
-# app_include_js = "/assets/zakatpro_app/js/bouncer.js"
-
+# عند تسجيل الدخول، اذهب إلى هذه الدالة
+on_login = "zakatpro_app.auth_admin.redirect_after_login"

@@ -1,0 +1,44 @@
+{% extends "templates/web.html" %}
+
+{% block style %}
+<style>
+    /* مسح أي هوامش افتراضية من فرابي */
+    header, footer, .navbar, .web-footer { display: none !important; }
+    
+    body { margin: 0; padding: 0 !important; background-color: #f0f2f5 !important; direction: rtl; }
+
+    /* السايد بار - تأكد من الـ z-index */
+    .my-sidebar {
+        width: 250px;
+        background: #1b5e20 !important;
+        height: 100vh;
+        position: fixed;
+        right: 0;
+        top: 0;
+        color: white;
+        z-index: 9999 !important;
+        padding-top: 20px;
+    }
+
+    /* منطقة المحتوى - إزاحة لليسار لأن السايد بار على اليمين */
+    .my-content {
+        margin-right: 250px; /* نفس عرض السايد بار */
+        padding: 30px;
+        min-height: 100vh;
+    }
+
+    .sidebar-link { color: white; display: block; padding: 15px; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.1); }
+</style>
+{% endblock %}
+
+{% block page_content %}
+    <div class="my-sidebar">
+        <h3 style="text-align: center;">زكاة برو</h3>
+        <a href="/dashboard" class="sidebar-link">🏠 الرئيسية</a>
+        <a href="/?cmd=web_logout" class="sidebar-link" style="color: #ff9999;">🚪 خروج</a>
+    </div>
+
+    <div class="my-content">
+        {% block content %}{% endblock %}
+    </div>
+{% endblock %}

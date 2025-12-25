@@ -122,9 +122,32 @@
 
 
 
+
+
+
+
 import frappe
 from frappe.model.document import Document
+from frappe.utils import now
 
 class ZakatType(Document):
-	# هذا المكان فارغ الآن لأننا سنعتمد على Server Script
-	pass
+    def before_save(self):
+        # 1. التحقق من أن السجل موجود مسبقاً (وليس إنشاء جديد)
+        if not self.is_new():
+            # 2. جلب القيمة القديمة من قاعدة البيانات
+            old_val = frappe.db.get_value("Zakat Type", self.name, "threshold")
+            
+            # 3. إذا تغيرت القيمة، سجل في التاريخ
+            if old_val is not None and float(old_val) != float(self.threshold or 0):
+                self.create_history_log(old_val, self.threshold)
+
+    def create_history_log(self, old_v, new_v):
+        # إنشاء سجل في DocType التاريخ
+        frappe.get_doc({
+            "doctype": "ZakatNisabHistory",
+            "zakat_type": self.name,
+            "old_value": float(old_v),
+            "new_value": float(new_v),
+            "changed_by": frappe.session.user or "Administrator",
+            "changed_at": now()
+        }).insert(ignore_permissions=True)

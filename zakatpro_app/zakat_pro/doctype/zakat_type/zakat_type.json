@@ -1,11 +1,10 @@
 {
- "doctype": "DocType",
- "name": "Zakat Type",
- "module": "Zakat Pro",
- "custom": 1,
+ "actions": [],
  "allow_rename": 1,
- "read_only": 0,
  "autoname": "field:code",
+ "creation": "2025-12-24 07:05:40.325565",
+ "doctype": "DocType",
+ "engine": "InnoDB",
  "field_order": [
   "code",
   "title",
@@ -25,30 +24,30 @@
  ],
  "fields": [
   {
+   "columns": 2,
+   "description": "Unique Identifier (e.g. GOLD, FITR, CROPS_RAIN)",
    "fieldname": "code",
    "fieldtype": "Data",
-   "label": "Code",
-   "unique": 1,
-   "reqd": 1,
    "in_list_view": 1,
-   "columns": 2,
-   "description": "Unique Identifier (e.g. GOLD, FITR, CROPS_RAIN)"
+   "label": "Code",
+   "reqd": 1,
+   "unique": 1
   },
   {
+   "columns": 3,
    "fieldname": "title",
    "fieldtype": "Data",
-   "label": "Title",
-   "reqd": 1,
    "in_list_view": 1,
-   "columns": 3
+   "label": "Title",
+   "reqd": 1
   },
   {
+   "columns": 1,
+   "default": "1",
    "fieldname": "is_active",
    "fieldtype": "Check",
-   "label": "Active",
-   "default": "1",
    "in_list_view": 1,
-   "columns": 1
+   "label": "Active"
   },
   {
    "fieldname": "section_break_config",
@@ -63,47 +62,47 @@
    "reqd": 1
   },
   {
+   "default": "fixed_rate",
    "fieldname": "calculation_mode",
    "fieldtype": "Select",
    "label": "Calculation Mode",
    "options": "fixed_rate\nweight_based\namount_based\ncount_based\nlivestock_table\ncustom_logic",
-   "default": "fixed_rate",
    "reqd": 1
   },
   {
+   "default": "Gram",
    "fieldname": "unit",
    "fieldtype": "Data",
-   "label": "Unit",
-   "default": "Gram"
+   "label": "Unit"
   },
   {
    "fieldname": "column_break_1",
    "fieldtype": "Column Break"
   },
   {
+   "columns": 1,
+   "default": "0",
    "fieldname": "threshold",
    "fieldtype": "Float",
-   "label": "Nisab",
-   "reqd": 1,
-   "default": "0",
    "in_list_view": 1,
-   "columns": 1
+   "label": "Nisab",
+   "reqd": 1
   },
   {
+   "bold": 1,
+   "description": "Enter the current price here. The system will auto-create a Price Source record.",
    "fieldname": "initial_price",
    "fieldtype": "Float",
-   "label": "Current Market Price",
-   "description": "Enter the current price here. The system will auto-create a Price Source record.",
-   "bold": 1
+   "label": "Current Market Price"
   },
   {
+   "columns": 1,
+   "default": "0.025",
    "fieldname": "zakat_rate",
    "fieldtype": "Float",
-   "label": "Rate",
-   "reqd": 1,
-   "default": "0.025",
    "in_list_view": 1,
-   "columns": 1
+   "label": "Rate",
+   "reqd": 1
   },
   {
    "fieldname": "section_break_schema",
@@ -111,11 +110,11 @@
    "label": "App Configuration"
   },
   {
+   "default": "[]",
    "fieldname": "input_schema",
    "fieldtype": "Code",
    "label": "Input Schema (JSON)",
-   "options": "JSON",
-   "default": "[]"
+   "options": "JSON"
   },
   {
    "fieldname": "description",
@@ -130,12 +129,42 @@
    "read_only": 1
   }
  ],
+ "links": [],
+ "modified": "2025-12-24 23:13:22.457514",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Type",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
  "permissions": [
   {
-   "role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
   },
   {
-   "role": "Administrator", "read": 1, "write": 1, "create": 1
+   "create": 1,
+   "read": 1,
+   "role": "Administrator",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zakat Admin",
+   "share": 1,
+   "write": 1
   }
- ]
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
 }
