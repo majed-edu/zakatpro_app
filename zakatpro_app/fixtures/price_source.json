@@ -1,1 +1,74 @@
-[]
+[
+ {
+  "asset_type": "gold",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-25 00:29:37.548065",
+  "name": "PRC-gold-00003",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 40000.0
+ },
+ {
+  "asset_type": "silver",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-25 00:15:20.752616",
+  "name": "PRC-silver-00004",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 400.0
+ },
+ {
+  "asset_type": "fitr",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-24 07:06:25.989910",
+  "name": "PRC-fitr-00005",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 1500.0
+ },
+ {
+  "asset_type": "crops",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-24 07:06:25.997289",
+  "name": "PRC-crops-00006",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 600.0
+ },
+ {
+  "asset_type": "honey",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-24 07:06:25.999761",
+  "name": "PRC-honey-00007",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 8000.0
+ },
+ {
+  "asset_type": "minerals",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-24",
+  "modified": "2025-12-24 07:06:26.002337",
+  "name": "PRC-minerals-00008",
+  "provider": "Initial Setup (Sana'a)",
+  "value": 1.0
+ }
+]

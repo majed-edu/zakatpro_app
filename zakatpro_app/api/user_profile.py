@@ -57,7 +57,7 @@ def _ensure_user_profile(user: str):
 # API: Get Profile
 # --------------------------------------------------------------------
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 @require_api_key
 def user_profile_get(**kwargs):
     """
@@ -219,42 +219,3 @@ def user_profile_verify(email_verified=None, phone_verified=None, **kwargs):
 # API: Change Password
 
 
-
-@frappe.whitelist()
-@require_api_key
-def user_password_change(**kwargs):
-    try:
-        data = frappe.form_dict or {}
-
-        user = getattr(frappe.local, "request_user", None)
-        if not user:
-            return resp_error("Unauthorized", 401)
-
-        current_password = str(data.get("current_password", "")).strip()
-        new_password = str(data.get("new_password", "")).strip()
-
-        if not current_password or not new_password:
-            return resp_error("current_password and new_password are required", 422)
-
-        if len(new_password) < 6:
-            return resp_error("New password must be at least 6 characters", 422)
-
-        # ✅ التحقق الصحيح من كلمة المرور الحالية (Frappe 15)
-        if not check_password(user, current_password):
-            return resp_error("Current password is incorrect", 403)
-
-        # تغيير كلمة المرور
-        user_doc = frappe.get_doc("User", user)
-        user_doc.new_password = new_password
-        user_doc.save(ignore_permissions=True)
-
-        frappe.db.commit()
-
-        return resp_success({}, "Password changed successfully")
-
-    except frappe.AuthenticationError:
-        return resp_error("Authentication failed", 401)
-    except Exception:
-        err = frappe.log_error(frappe.get_traceback(), "User Password Change Error")
-        ref = getattr(err, "name", None) or str(err)
-        return resp_error(f"Internal server error. Error ID: {ref}", 500)

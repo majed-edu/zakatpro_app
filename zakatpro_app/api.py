@@ -8,7 +8,7 @@ from .api import zakat
 from .api import cart
 from .api import payment
 from .api import price
-from .api import types
+from .api import api_types
 from .api import chatbot
 from .api import user_profile
 from .api import payment_transaction

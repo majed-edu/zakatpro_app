@@ -1,14 +1,15 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2025-11-30 21:21:17.685914",
+ "creation": "2025-12-12 20:44:32.815982",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "user",
   "snapshot_data",
   "source",
-  "created_at"
+  "created_at",
+  "zakat_type"
  ],
  "fields": [
   {
@@ -31,12 +32,18 @@
    "fieldname": "created_at",
    "fieldtype": "Datetime",
    "label": "Created At"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "label": "Zakat Type",
+   "options": "Zakat Type"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-11-30 21:24:23.931555",
+ "modified": "2025-12-25 20:59:15.861734",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Calculation Snapshot",

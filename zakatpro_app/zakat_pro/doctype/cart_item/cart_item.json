@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2025-12-01 22:28:54.007394",
+ "creation": "2025-12-12 20:44:32.950235",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -17,7 +17,8 @@
   "created_at",
   "input_details",
   "base_amount",
-  "calculated_amount"
+  "calculated_amount",
+  "zakat_type"
  ],
  "fields": [
   {
@@ -93,13 +94,21 @@
    "fieldname": "calculated_amount",
    "fieldtype": "Currency",
    "label": "Calculated Amount"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Zakat Type",
+   "options": "Zakat Type",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2025-12-07 21:30:20.099572",
+ "modified": "2025-12-25 21:10:10.418907",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Cart Item",

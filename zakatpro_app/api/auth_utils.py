@@ -1,41 +1,148 @@
-import frappe
-# avoid direct import from frappe.auth to satisfy static analyzers; use attribute access at runtime
+# import frappe
+# # avoid direct import from frappe.auth to satisfy static analyzers; use attribute access at runtime
 
+
+# def require_api_key(fn):
+#     """
+#     Custom decorator for validating API Key + API Secret.
+#     Expected header:
+#         Authorization: token api_key:api_secret
+#     """
+#     def wrapper(*args, **kwargs):
+
+#         auth_header = frappe.get_request_header("Authorization")
+
+#         if not auth_header:
+#             frappe.throw("Missing Authorization header", frappe.AuthenticationError)
+
+#         # Expected: "token key:secret"
+#         try:
+#             scheme, token_string = auth_header.split(" ", 1)
+#         except ValueError:
+#             frappe.throw("Invalid Authorization header format", frappe.AuthenticationError)
+
+#         if scheme.lower() != "token":
+#             frappe.throw("Authorization must use: token <api_key>:<api_secret>", frappe.AuthenticationError)
+
+#         # Extract KEY + SECRET
+#         try:
+#             api_key, api_secret = token_string.split(":", 1)
+#         except ValueError:
+#             frappe.throw("Authorization must include key:secret", frappe.AuthenticationError)
+
+#         # Validate using Frappe native validator
+#         frappe.auth.validate_api_key_secret(api_key, api_secret)
+
+#         # Set request user for business logic
+#         frappe.local.request_user = frappe.db.get_value("User", {"api_key": api_key})
+
+#         return fn(*args, **kwargs)
+
+#     return wrapper
+
+
+
+
+
+# zakatpro_app/api/auth_utils.py
+
+import frappe
+
+from functools import wraps
+from frappe import _
+from frappe.utils.password import check_password, set_encrypted_password, get_decrypted_password
+import secrets
+
+
+# ------------------------------------------------------------------
+# API KEY / API SECRET (PLAIN TEXT – DEV ONLY)
+# ------------------------------------------------------------------
+
+# ------------------------------------------------------------------
+# API KEY / SECRET GENERATOR (بدون تشفير)
+class APIError(Exception):
+    def __init__(self, message, code=400):
+        self.message = message
+        self.code = code
+        super().__init__(message)
+
+
+# ------------------------------------------------------------------
+# RESPONSE HELPERS
+# ------------------------------------------------------------------
+
+def resp_error(message, code=400):
+    try:
+        frappe.local.response["http_status_code"] = int(code)
+    except Exception:
+        pass
+
+    return {
+        "status": "error",
+        "message": str(message),
+        "data": None,
+        "code": code,
+    }
+
+
+def resp_success(data=None, message=""):
+    return {
+        "status": "success",
+        "message": message,
+        "data": data or {},
+        "code": 200,
+    }
+
+
+# ------------------------------------------------------------------
+# API KEY / SECRET GENERATOR (v15 SAFE)
+# ------------------------------------------------------------------
+
+# zakatpro_app/api/auth_utils.py
+
+
+def generate_user_api_credentials(user: str):
+    api_key = secrets.token_hex(8)      # 16 chars
+    api_secret = secrets.token_hex(16)  # 32 chars
+
+    # تحديث مباشر بدون فتح/حفظ Doc لتجنب version conflicts
+    frappe.db.set_value("User", user, "api_key", api_key, update_modified=True)
+    set_encrypted_password("User", user, api_secret, fieldname="api_secret")
+
+    return api_key, api_secret
+
+# API KEY AUTH DECORATOR
+# ------------------------------------------------------------------
 
 def require_api_key(fn):
-    """
-    Custom decorator for validating API Key + API Secret.
-    Expected header:
-        Authorization: token api_key:api_secret
-    """
+    @wraps(fn)
     def wrapper(*args, **kwargs):
+        auth = frappe.get_request_header("Authorization")
 
-        auth_header = frappe.get_request_header("Authorization")
+        if not auth or not auth.lower().startswith("token "):
+            raise APIError("Missing API token", 401)
 
-        if not auth_header:
-            frappe.throw("Missing Authorization header", frappe.AuthenticationError)
-
-        # Expected: "token key:secret"
         try:
-            scheme, token_string = auth_header.split(" ", 1)
-        except ValueError:
-            frappe.throw("Invalid Authorization header format", frappe.AuthenticationError)
+            token = auth.split(" ", 1)[1]
+            api_key, api_secret = token.split(":", 1)
+        except Exception:
+            raise APIError("Invalid token format", 401)
 
-        if scheme.lower() != "token":
-            frappe.throw("Authorization must use: token <api_key>:<api_secret>", frappe.AuthenticationError)
+        user = frappe.db.get_value("User", {"api_key": api_key}, "name")
+        if not user:
+            raise APIError("Invalid API key", 401)
 
-        # Extract KEY + SECRET
-        try:
-            api_key, api_secret = token_string.split(":", 1)
-        except ValueError:
-            frappe.throw("Authorization must include key:secret", frappe.AuthenticationError)
+        saved_secret = get_decrypted_password(
+            "User",
+            user,
+            "api_secret"
+        )
 
-        # Validate using Frappe native validator
-        frappe.auth.validate_api_key_secret(api_key, api_secret)
+        if saved_secret != api_secret:
+            raise APIError("Invalid API secret", 401)
 
-        # Set request user for business logic
-        frappe.local.request_user = frappe.db.get_value("User", {"api_key": api_key})
-
+        frappe.local.request_user = user
         return fn(*args, **kwargs)
 
     return wrapper
+
