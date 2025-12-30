@@ -28,7 +28,7 @@
   "initial_price": 0.0,
   "input_schema": "[{\"name\": \"weight\", \"label\": \"الوزن (جرام)\", \"type\": \"Float\", \"reqd\": 1}]",
   "is_active": 1,
-  "modified": "2025-12-25 00:15:05.829223",
+  "modified": "2025-12-27 01:20:55.134885",
   "name": "SILVER",
   "threshold": 600.0,
   "title": "زكاة الفضة",

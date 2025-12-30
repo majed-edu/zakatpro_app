@@ -84,7 +84,9 @@
    "default": "0",
    "fieldname": "threshold",
    "fieldtype": "Float",
+   "in_filter": 1,
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Nisab",
    "reqd": 1
   },
@@ -130,7 +132,7 @@
   }
  ],
  "links": [],
- "modified": "2025-12-24 23:13:22.457514",
+ "modified": "2025-12-27 05:17:04.941006",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Zakat Type",
@@ -151,8 +153,6 @@
    "write": 1
   },
   {
-   "create": 1,
-   "delete": 1,
    "email": 1,
    "export": 1,
    "print": 1,

@@ -1,44 +1,73 @@
 {% extends "templates/web.html" %}
 
+{% block head %}
+  <link rel="stylesheet" href="/assets/zakatpro_app/css/layout.css">
+  <script src="/assets/zakatpro_app/js/layout.js" defer></script>
+  <link rel="stylesheet" href="/assets/zakatpro_app/css/sidebar_enhanced.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/assets/zakatpro_app/css/sidebar_pro.css">
+  <script src="/assets/zakatpro_app/js/profile_dropdown.js" defer></script>
+
+  <!-- Fonts & Icon libraries -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- App-specific extras -->
+  <link rel="stylesheet" href="/assets/zakatpro_app/css/profile.css">
+  <link rel="stylesheet" href="/assets/zakatpro_app/css/cover.css">
+
+
+
+{% endblock %}
+
 {% block style %}
 <style>
-    /* مسح أي هوامش افتراضية من فرابي */
-    header, footer, .navbar, .web-footer { display: none !important; }
-    
-    body { margin: 0; padding: 0 !important; background-color: #f0f2f5 !important; direction: rtl; }
-
-    /* السايد بار - تأكد من الـ z-index */
-    .my-sidebar {
-        width: 250px;
-        background: #1b5e20 !important;
-        height: 100vh;
-        position: fixed;
-        right: 0;
-        top: 0;
-        color: white;
-        z-index: 9999 !important;
-        padding-top: 20px;
-    }
-
-    /* منطقة المحتوى - إزاحة لليسار لأن السايد بار على اليمين */
-    .my-content {
-        margin-right: 250px; /* نفس عرض السايد بار */
-        padding: 30px;
-        min-height: 100vh;
-    }
-
-    .sidebar-link { color: white; display: block; padding: 15px; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  /* Hide default Frappe header/footer/nav for a clean app shell */
+  header, footer, .navbar, .web-footer, .footer-extension { display: none !important; }
 </style>
 {% endblock %}
 
 {% block page_content %}
-    <div class="my-sidebar">
-        <h3 style="text-align: center;">زكاة برو</h3>
-        <a href="/dashboard" class="sidebar-link">🏠 الرئيسية</a>
-        <a href="/?cmd=web_logout" class="sidebar-link" style="color: #ff9999;">🚪 خروج</a>
+<div class="app-wrapper">
+  <aside class="sidebar" role="navigation" aria-label="Sidebar">
+    <div class="brand sidebar-brand">
+      <div class="logo"><i class="ri-coin-line" aria-hidden="true"></i></div>
+      <div>
+        <h3>hgvzdsdm</h3>
+        <p class="muted">لوحة الإدارة</p>
+      </div>
     </div>
 
-    <div class="my-content">
-        {% block content %}{% endblock %}
+    <ul class="sidebar-menu nav-list">
+      <li class="nav-item"><a href="/dashboard" class="active">لوحة التحكم <i class="ri-home-4-line"></i></a></li>
+      <li class="nav-item"><a href="/payment-history">سجل المدفوعات <i class="ri-file-list-3-line"></i></a></li>
+      <li class="nav-item"><a href="/zakat-types">انواع الزكاة <i class="ri-coin-line"></i></a></li>
+      <li class="nav-item"><a href="/chatbot">Chat Bot <i class="ri-robot-line"></i></a></li>
+      <li class="nav-item spacer"></li>
+      <li class="nav-item" style="margin-top:8px"><a href="/?cmd=web_logout" class="logout">تسجيل الخروج <i class="ri-logout-box-r-line"></i></a></li>
+    </ul>
+  </aside>
+
+  <main class="main-area" role="main">
+    <div class="main-inner">
+      <div class="topbar">
+        <div class="controls">
+          <button id="app-sidebar-toggle" class="btn ghost" aria-label="Toggle sidebar">☰</button>
+        </div>
+        <div class="controls">
+          <div class="btn btn-notif" aria-label="notifications"><i class="ri-notification-3-line"></i></div>
+          <div class="btn btn-profile">{{ frappe.get_fullname(frappe.session.user) }}</div>
+        </div>
+      </div>
+
+      <header class="page-head"><h1 class="page-title">{{ title or page_title or 'لوحة التحكم' }}</h1></header>
+
+      {% block content %}{% endblock %}
     </div>
+  </main>
+</div>
+
+<div class="app-overlay" aria-hidden="true"></div>
+
 {% endblock %}

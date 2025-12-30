@@ -70,7 +70,10 @@
    "default": "0",
    "description": "\u064a\u062a\u0645 \u062a\u0639\u0628\u0626\u062a\u0647 \u0645\u0646 Payment Transaction.",
    "fieldname": "amount_paid",
-   "fieldtype": "Currency",
+   "fieldtype": "Float",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Amount Paid"
   },
   {
@@ -112,7 +115,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-21 00:24:51.183395",
+ "modified": "2025-12-27 03:52:24.123343",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Zakat Record",

@@ -60,5 +60,27 @@ fixtures = [
 
 
 
-# عند تسجيل الدخول، اذهب إلى هذه الدالة
+# # عند تسجيل الدخول، اذهب إلى هذه الدالة
+# on_login = "zakatpro_app.auth_admin.redirect_after_login"
+
+# # Include layout assets on all website pages and inject sidebar via JS
+# web_include_css = "/assets/zakatpro_app/css/layout.css"
+# web_include_js = "/assets/zakatpro_app/js/web_sidebar_inject.js"
+
+# عند تسجيل الدخول
 on_login = "zakatpro_app.auth_admin.redirect_after_login"
+
+# # Include assets (نتركها)
+# web_include_css = "/assets/zakatpro_app/css/layout.css"
+# web_include_js = "/assets/zakatpro_app/js/web_sidebar_inject.js"
+
+
+
+
+
+# اخفاء خيارات الملف الشخصي عن الادمن
+app_include_js = "/assets/zakatpro_app/js/cleanup_navbar.js"
+# ----------------------------------------------------------
+
+
+app_include_css = "/assets/zakatpro_app/css/zakat_theme.css"

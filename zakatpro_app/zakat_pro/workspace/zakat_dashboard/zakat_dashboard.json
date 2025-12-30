@@ -1,0 +1,107 @@
+{
+  "charts": [
+    {
+      "chart_name": "حركة الزكاة الشهرية",
+      "label": "حركة الزكاة الشهرية"
+    },
+    {
+      "chart_name": "توزيع أنواع الزكاة",
+      "label": "توزيع أنواع الزكاة"
+    }
+  ],
+  "content": "[{\"id\":\"uLk4gjrQsl\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">لوحة تحكم الزكاة</span>\",\"col\":12}},{\"id\":\"G1gsP5PV-o\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"RZxXTt529o\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"إجمالي التحصيلات\",\"col\":4}},{\"id\":\"h3Rzw5FhnF\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"عدد المزكيين\",\"col\":4}},{\"id\":\"BDsz7pgQ_h\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>الإعدادات</b></span>\",\"col\":12}},{\"id\":\"8nI1_0h4jZ\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"سجل المدفوعات\",\"col\":3}},{\"id\":\"AHZ9EHkqcs\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"أنواع الزكاة\",\"col\":3}},{\"id\":\"va2u3T7Tty\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"إعدادات الشات بوت\",\"col\":3}},{\"id\":\"561SyG3Zuk\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"GlsFch_9Vk\",\"type\":\"chart\",\"data\":{\"chart_name\":\"حركة الزكاة الشهرية\",\"col\":6}},{\"id\":\"JvNYgj-opW\",\"type\":\"chart\",\"data\":{\"chart_name\":\"توزيع أنواع الزكاة\",\"col\":6}}]",
+  "creation": "2025-12-27 04:13:54.890458",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "fa fa-balance-scale",
+  "idx": 0,
+  "indicator_color": "blue",
+  "is_hidden": 0,
+  "label": "لوحة تحكم الزكاة",
+  "links": [
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "السجل",
+      "link_count": 0,
+      "link_to": "Zakat Record",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "أنواع الزكاة",
+      "link_count": 0,
+      "link_to": "Zakat Type",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "إعدادات الشات بوت",
+      "link_count": 0,
+      "link_to": "ChatbotSettings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    }
+  ],
+  "modified": "2025-12-27 05:38:12.639333",
+  "modified_by": "Administrator",
+  "module": "Zakat Pro",
+  "name": "Zakat Dashboard",
+  "number_cards": [
+    {
+      "label": "إجمالي التحصيلات",
+      "number_card_name": "إجمالي التحصيلات"
+    },
+    {
+      "label": "عدد المزكيين",
+      "number_card_name": "عدد المزكيين"
+    }
+  ],
+  "owner": "Administrator",
+  "parent_page": "",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    {
+      "role": "Zakat Admin"
+    }
+  ],
+  "sequence_id": 30.0,
+  "shortcuts": [
+    {
+      "color": "Green",
+      "doc_view": "List",
+      "label": "سجل المدفوعات",
+      "link_to": "Zakat Record",
+      "stats_filter": "[]",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "أنواع الزكاة",
+      "link_to": "Zakat Type",
+      "stats_filter": "[]",
+      "type": "DocType"
+    },
+    {
+      "color": "Teal",
+      "doc_view": "List",
+      "label": "إعدادات الشات بوت",
+      "link_to": "ChatbotSettings",
+      "type": "DocType"
+    }
+  ],
+  "title": "لوحة تحكم الزكاة",
+  "description": "لوحة عرض لمؤشرات الزكاة الرئيسية، تحوي بطاقات عددية، رسوم بيانية وروابط سريعة لإدارة السجلات والأنواع وإعدادات الشات بوت."
+}

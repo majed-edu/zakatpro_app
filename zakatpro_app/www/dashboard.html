@@ -1,161 +1,63 @@
-{% extends "templates/web.html" %}
+{% extends "templates/_layout.html" %}
 
-{% block header %}{% endblock %}
-{% block navbar %}{% endblock %}
-{% block footer %}{% endblock %}
+{% block content %}
 
-{% block style %}
+<!-- Fallback inline sidebar (guaranteed) -->
 <style>
-    /* إخفاء عناصر فرابي المزعجة */
-    header, footer, .navbar, .web-footer, .footer-extension { 
-        display: none !important; 
-    }
-    
-    body { 
-        margin: 0 !important; 
-        padding: 0 !important; 
-        background-color: #f4f7f6 !important; 
-        direction: rtl; 
-        font-family: 'Cairo', sans-serif;
-    }
-
-    /* السايد بار */
-    .custom-sidebar {
-        width: 250px;
-        background-color: #1b5e20;
-        height: 100vh;
-        position: fixed;
-        right: 0;
-        top: 0;
-        color: white;
-        z-index: 2000;
-        padding: 20px 0;
-        box-shadow: -2px 0 10px rgba(0,0,0,0.1);
-    }
-
-    .sidebar-brand {
-        text-align: center;
-        font-size: 22px;
-        font-weight: bold;
-        padding-bottom: 20px;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-        margin-bottom: 10px;
-    }
-
-    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
-    .sidebar-menu li a {
-        color: white;
-        text-decoration: none !important;
-        padding: 15px 25px;
-        display: block;
-        transition: 0.3s;
-        font-size: 16px;
-    }
-    .sidebar-menu li a:hover { background: rgba(255,255,255,0.1); padding-right: 35px; }
-
-    /* منطقة المحتوى */
-    .main-page-area {
-        margin-right: 250px;
-        padding: 40px;
-        min-height: 100vh;
-    }
-
-    .stat-card {
-        background: white;
-        padding: 25px;
-        border-radius: 15px;
-        border-right: 5px solid #c59d5f;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        margin-bottom: 20px;
-    }
-
-    .custom-table {
-        width: 100%;
-        background: white;
-        border-radius: 15px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        margin-top: 30px;
-    }
-    
-    .custom-table th { background: #f8f9fa; padding: 15px; border-bottom: 2px solid #eee; }
-    .custom-table td { padding: 15px; border-bottom: 1px solid #eee; }
+  /* Scoped fallback sidebar to avoid conflicts */
+  .fp-shell{direction:rtl}
+  .fp-sidebar{position:fixed;right:0;top:0;width:260px;height:100vh;background:#fff;border-left:1px solid rgba(0,0,0,0.06);z-index:99999;padding:18px;box-shadow:-6px 10px 30px rgba(2,6,23,0.06);}
+  .fp-sidebar .brand{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .fp-sidebar .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#10B981,#059669);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  .fp-sidebar ul{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+  .fp-sidebar a{text-decoration:none;color:#0f172a;padding:10px;border-radius:8px;display:block}
+  .fp-main{margin-right:280px;padding:24px}
+  @media(max-width:880px){.fp-sidebar{right:-320px;transition:right .28s}.fp-sidebar.open{right:0}.fp-main{margin-right:0}}
+  .fp-toggle{position:fixed;right:280px;top:12px;z-index:100000}
 </style>
-{% endblock %}
 
-{% block page_content %}
-<div class="custom-sidebar">
-    <div class="sidebar-brand">🌙 زكاة برو</div>
-    <ul class="sidebar-menu">
-        <li style="background: rgba(255,255,255,0.1);"><a href="/dashboard">🏠 لوحة التحكم</a></li>
-        <li><a href="#">💰 إدارة الزكاة</a></li>
-        <li><a href="#">👥 سجل المتبرعين</a></li>
-        <li><a href="#">📊 التقارير المالية</a></li>
-        <li style="margin-top: 100px;">
-            <a href="/?cmd=web_logout" style="color: #ff9999; border-top: 1px solid rgba(255,255,255,0.1);">🚪 تسجيل الخروج</a>
-        </li>
+<div class="fp-shell">
+  <aside class="sidebar fp-sidebar" id="fpSidebar" aria-label="fallback sidebar">
+    <div class="brand">
+      <div class="logo">ز</div>
+      <div>
+        <div style="font-weight:700">hgvzdsdm</div>
+        <div style="font-size:12px;color:#6b7280">لوحة الإدارة</div>
+      </div>
+    </div>
+    <ul class="sidebar-menu nav-list">
+      <li class="nav-item"><a href="/dashboard" class="active">لوحة التحكم</a></li>
+      <li class="nav-item"><a href="/payment-history">سجل المدفوعات</a></li>
+      <li class="nav-item"><a href="/zakat-types">انواع الزكاة</a></li>
+      <li class="nav-item"><a href="/chatbot">Chat Bot</a></li>
+      <li class="nav-item spacer"></li>
+      <li class="nav-item" style="margin-top:12px"><a href="/?cmd=web_logout" class="logout">تسجيل الخروج</a></li>
     </ul>
+  </aside>
+
+  <button class="fp-toggle btn ghost" id="fpToggle" aria-label="Toggle sidebar">☰</button>
+
+  <main class="fp-main">
+    <div class="card" style="border-left:6px solid #10B981;">
+      <h2 style="margin:0 0 8px 0;">مرحباً بك في لوحة التحكم</h2>
+      <p style="color:#6b7280">هذه بطاقة اختبار للتأكد من أن المحتوى يظهر بشكل صحيح.</p>
+    </div>
+    <div style="height:28px"></div>
+    <div class="card">
+      <p>إذا رأيت هذه البطاقات، فالمحتوى يتحمّل بنجاح.</p>
+    </div>
+  </main>
 </div>
 
-<div class="main-page-area">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
-        <div>
-            <h2 style="margin: 0; color: #2c3e50;">لوحة التحكم الإدارية</h2>
-            <p style="color: #7f8c8d; margin-top: 5px;">مرحباً بك في نظام إدارة الزكاة</p>
-        </div>
-        <div style="text-align: left;">
-            <span style="background: white; padding: 10px 20px; border-radius: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-weight: bold; color: #1b5e20;">
-                🟢 متصل: {{ frappe.get_fullname(frappe.session.user) }}
-            </span>
-        </div>
-    </div>
+<script>
+  // Fallback toggle behavior — independent from global assets
+  (function(){
+    const sb = document.getElementById('fpSidebar');
+    const btn = document.getElementById('fpToggle');
+    btn.addEventListener('click', ()=>{ sb.classList.toggle('open'); });
+    // show by default on wide screens
+    if(window.innerWidth>880) sb.classList.add('open');
+  })();
+</script>
 
-    <div class="row">
-        <div class="col-md-4">
-            <div class="stat-card">
-                <small class="text-muted">إجمالي مبالغ الزكاة</small>
-                <h2 style="color: #1b5e20; margin-top: 10px; font-weight: bold;">1,500,000 ر.ي</h2>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card" style="border-right-color: #27ae60;">
-                <small class="text-muted">عدد المتبرعين</small>
-                <h2 style="color: #27ae60; margin-top: 10px; font-weight: bold;">128 متبرع</h2>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card" style="border-right-color: #e67e22;">
-                <small class="text-muted">طلبات بانتظار الصرف</small>
-                <h2 style="color: #e67e22; margin-top: 10px; font-weight: bold;">15 حالة</h2>
-            </div>
-        </div>
-    </div>
-
-    <div class="custom-table">
-        <table style="width: 100%; text-align: right; border-collapse: collapse;">
-            <thead>
-                <tr>
-                    <th>المتبرع</th>
-                    <th>التاريخ</th>
-                    <th>المبلغ</th>
-                    <th>الحالة</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>ماجد الكود</td>
-                    <td>2025-05-20</td>
-                    <td>50,000 ر.ي</td>
-                    <td><span style="color: #27ae60; font-weight: bold;">✔ مكتمل</span></td>
-                </tr>
-                <tr>
-                    <td>مؤسسة الخير</td>
-                    <td>2025-05-18</td>
-                    <td>250,000 ر.ي</td>
-                    <td><span style="color: #27ae60; font-weight: bold;">✔ مكتمل</span></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
 {% endblock %}
