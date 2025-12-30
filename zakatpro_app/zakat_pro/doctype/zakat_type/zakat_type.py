@@ -1,128 +1,12 @@
-# import frappe
-# import json
+# # Copyright (c) 2025, mohammed alhomri and contributors
+# # For license information, please see license.txt
+
+# # import frappe
 # from frappe.model.document import Document
-# from frappe.utils import now_date
+
 
 # class ZakatType(Document):
-#     def validate(self):
-#         # 1. توليد الكود تلقائياً إذا كان فارغاً
-#         if self.asset_type and not self.code:
-#             self.code = self.asset_type.upper() # honey -> HONEY
-
-#         # 2. تطبيق القوانين الصارمة
-#         self.apply_hardcoded_rules()
-
-#     def on_update(self):
-#         # إنشاء السعر
-#         self.create_price_source_if_provided()
-
-#     def apply_hardcoded_rules(self):
-#         if not self.asset_type:
-#             return
-
-#         # القوانين الثابتة
-#         rules = {
-#             'gold':   {'mode': 'weight_based', 'unit': 'Gram', 'label': 'الوزن (جرام)', 'field': 'weight', 'type': 'Float'},
-#             'silver': {'mode': 'weight_based', 'unit': 'Gram', 'label': 'الوزن (جرام)', 'field': 'weight', 'type': 'Float'},
-#             'honey':  {'mode': 'weight_based', 'unit': 'Kg',   'label': 'الوزن (كيلو)', 'field': 'weight', 'type': 'Float'},
-#             'crops':  {'mode': 'weight_based', 'unit': 'Kg',   'label': 'الوزن (كيلو)', 'field': 'weight', 'type': 'Float'},
-#             'fitr':   {'mode': 'count_based',  'unit': 'Person', 'label': 'عدد الأفراد', 'field': 'count',  'type': 'Int'},
-#             'cash':   {'mode': 'fixed_rate',   'unit': 'Currency', 'label': 'المبلغ المالي', 'field': 'amount', 'type': 'Float'},
-#             'trade':  {'mode': 'fixed_rate',   'unit': 'Currency', 'label': 'قيمة البضاعة', 'field': 'amount', 'type': 'Float'},
-#             'stock':  {'mode': 'fixed_rate',   'unit': 'Currency', 'label': 'قيمة الأسهم',  'field': 'amount', 'type': 'Float'},
-#         }
-
-#         rule = rules.get(self.asset_type.lower())
-
-#         if rule:
-#             self.calculation_mode = rule['mode']
-#             self.unit = rule['unit']
-            
-#             # JSON (نتركه للحفظ فقط ولا يهمنا عرضه)
-#             schema_data = [{
-#                 "name": rule['field'],
-#                 "label": rule['label'],
-#                 "type": rule['type'],
-#                 "reqd": 1
-#             }]
-#             self.input_schema = json.dumps(schema_data, ensure_ascii=False)
-
-#     def create_price_source_if_provided(self):
-#         if hasattr(self, 'initial_price') and self.initial_price and self.initial_price > 0:
-#             frappe.get_doc({
-#                 "doctype": "Price Source",
-#                 "asset_type": self.asset_type,
-#                 "value": self.initial_price,
-#                 "currency": frappe.db.get_default("currency") or "YER",
-#                 "provider": f"Setup: {self.title}",
-#                 "effective_date": now_date()
-#             }).insert(ignore_permissions=True)
-            
-#             frappe.db.set_value(self.doctype, self.name, "initial_price", 0)
-
-
-# import frappe
-# import json
-# from frappe.model.document import Document
-# from frappe.utils import now_date
-
-# class ZakatType(Document):
-#     def validate(self):
-#         print("\n\n🔥 STARTING VALIDATE FUNCTION... 🔥") # رسالة ستظهر في التيرمينال
-        
-#         # 1. توليد الكود
-#         if self.asset_type and not self.code:
-#             self.code = self.asset_type.upper()
-#             print(f"👉 Generated Code: {self.code}")
-
-#         # 2. تطبيق القوانين
-#         self.apply_hardcoded_rules()
-#         print("✅ Rules Applied Successfully!")
-
-#     def on_update(self):
-#         self.create_price_source_if_provided()
-
-#     def apply_hardcoded_rules(self):
-#         if not self.asset_type:
-#             return
-
-#         print(f"👉 Asset Type Selected: {self.asset_type}") 
-
-#         rules = {
-#             'gold':   {'mode': 'weight_based', 'unit': 'Gram', 'label': 'الوزن (جرام)', 'field': 'weight', 'type': 'Float'},
-#             'silver': {'mode': 'weight_based', 'unit': 'Gram', 'label': 'الوزن (جرام)', 'field': 'weight', 'type': 'Float'},
-#             'honey':  {'mode': 'weight_based', 'unit': 'Kg',   'label': 'الوزن (كيلو)', 'field': 'weight', 'type': 'Float'},
-#             'crops':  {'mode': 'weight_based', 'unit': 'Kg',   'label': 'الوزن (كيلو)', 'field': 'weight', 'type': 'Float'},
-#             'fitr':   {'mode': 'count_based',  'unit': 'Person', 'label': 'عدد الأفراد', 'field': 'count',  'type': 'Int'},
-#             'cash':   {'mode': 'fixed_rate',   'unit': 'Currency', 'label': 'المبلغ المالي', 'field': 'amount', 'type': 'Float'},
-#         }
-
-#         rule = rules.get(self.asset_type.lower())
-
-#         if rule:
-#             self.calculation_mode = rule['mode']
-#             self.unit = rule['unit']
-            
-#             schema_data = [{"name": rule['field'], "label": rule['label'], "type": rule['type'], "reqd": 1}]
-#             self.input_schema = json.dumps(schema_data, ensure_ascii=False)
-            
-#             print(f"👉 Mode set to: {self.calculation_mode}")
-
-#     def create_price_source_if_provided(self):
-#         if hasattr(self, 'initial_price') and self.initial_price and self.initial_price > 0:
-#             frappe.get_doc({
-#                 "doctype": "Price Source",
-#                 "asset_type": self.asset_type,
-#                 "value": self.initial_price,
-#                 "currency": frappe.db.get_default("currency") or "YER",
-#                 "provider": f"Setup: {self.title}",
-#                 "effective_date": now_date()
-#             }).insert(ignore_permissions=True)
-#             frappe.db.set_value(self.doctype, self.name, "initial_price", 0)
-
-
-
-
+# 	pass
 
 
 
@@ -151,3 +35,109 @@ class ZakatType(Document):
             "changed_by": frappe.session.user or "Administrator",
             "changed_at": now()
         }).insert(ignore_permissions=True)
+
+
+
+
+
+
+
+
+
+
+# {
+#   "doctype": "DocType",
+#   "name": "Zakat Type",
+#   "module": "Zakat Pro",
+#   "custom": 1,
+
+#   "allow_rename": 1,
+#   "read_only": 0,
+
+#   "field_order": [
+#     "code",
+#     "title",
+#     "asset_type",
+#     "calculation_mode",
+#     "description",
+#     "is_active",
+#     "input_schema",
+#     "created_by"
+#   ],
+
+#   "fields": [
+#     {
+#       "fieldname": "code",
+#       "fieldtype": "Data",
+#       "label": "Code",
+#       "unique": 1,
+#       "reqd": 1
+#     },
+#     {
+#       "fieldname": "title",
+#       "fieldtype": "Data",
+#       "label": "Title",
+#       "reqd": 1
+#     },
+#     {
+#       "fieldname": "asset_type",
+#       "fieldtype": "Select",
+#       "label": "Asset Type",
+#       "options": "cash\ngold\nsilver\ntrade\nlivestock",
+#       "reqd": 1
+#     },
+#     {
+#       "fieldname": "calculation_mode",
+#       "fieldtype": "Select",
+#       "label": "Calculation Mode",
+#       "options": "fixed_rate\nprogressive\ncustom",
+#       "default": "fixed_rate",
+#       "reqd": 1
+#     },
+#     {
+#       "fieldname": "description",
+#       "fieldtype": "Text",
+#       "label": "Description"
+#     },
+#     {
+#       "fieldname": "is_active",
+#       "fieldtype": "Check",
+#       "label": "Active",
+#       "default": "1"
+#     },
+#     {
+#       "fieldname": "input_schema",
+#       "fieldtype": "Long Text",
+#       "label": "Input Schema (JSON)",
+#       "default": "[]",
+#       "description": "JSON Array describing calculator inputs. Example: [{\"name\":\"weight\",\"type\":\"number\",\"label\":\"Weight (g)\",\"required\":true}]"
+#     },
+#     {
+#       "fieldname": "created_by",
+#       "fieldtype": "Link",
+#       "label": "Created By",
+#       "options": "User",
+#       "read_only": 1
+#     }
+#   ],
+
+#   "permissions": [
+#     {
+#       "role": "System Manager",
+#       "read": 1,
+#       "write": 1,
+#       "create": 1,
+#       "delete": 1
+#     },
+#     {
+#       "role": "Administrator",
+#       "read": 1,
+#       "write": 1,
+#       "create": 1
+#     },
+#     {
+#       "role": "Accounts User",
+#       "read": 1
+#     }
+#   ]
+# }

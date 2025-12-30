@@ -14,7 +14,8 @@
   "raw_response",
   "created_at",
   "payment",
-  "receipt"
+  "receipt",
+  "payment_id"
  ],
  "fields": [
   {
@@ -78,12 +79,19 @@
    "fieldtype": "Link",
    "label": "Receipt",
    "options": "Receipt"
+  },
+  {
+   "fieldname": "payment_id",
+   "fieldtype": "Link",
+   "label": "Payment Id",
+   "options": "Payment",
+   "unique": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-21 00:26:03.405023",
+ "modified": "2025-12-19 16:36:33.680617",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Payment Transaction",
@@ -101,15 +109,6 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
-  },
-  {
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Zakat Admin",
-   "share": 1
   }
  ],
  "row_format": "Dynamic",

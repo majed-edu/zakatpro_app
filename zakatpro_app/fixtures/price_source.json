@@ -1,5 +1,29 @@
 [
  {
+  "asset_type": "cash",
+  "created_at": null,
+  "currency": "YE",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-01",
+  "modified": "2025-12-10 19:08:48.516210",
+  "name": "c6rlu8r66k",
+  "provider": "majed",
+  "value": 50000.0
+ },
+ {
+  "asset_type": "gold",
+  "created_at": null,
+  "currency": "USD",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-12",
+  "modified": "2025-12-12 21:31:53.346331",
+  "name": "evvfbukit4",
+  "provider": "Manual",
+  "value": 60.0
+ },
+ {
   "asset_type": "gold",
   "created_at": null,
   "currency": "YER",

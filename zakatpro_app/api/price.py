@@ -144,3 +144,50 @@ def update_price(asset_type, value, currency="YER", provider="Manual Update", **
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Update Price Error")
         return resp_error("Internal server error", 500)
+
+# ------------------------------------------------------------------
+# 3️⃣ SCHEDULED TASK: Fetch Daily Gold Price (مهمة مجدولة
+# هذا الكود يتم تشغيله تلقائياً عبر Frappe Scheduler
+@frappe.whitelist()
+def fetch_daily_gold_price():
+    """
+    مهمة مجدولة تجلب سعر الذهب العالمي وتخزنه في النظام
+    """
+    try:
+        # 1. إعداد الرابط (مثال لموقع مجاني، قد تحتاج لمفتاح API خاص بك)
+        # هذا مثال، يجب عليك الاشتراك في موقع مثل 'goldapi.io' أو غيره
+        api_key = "YOUR_API_KEY_HERE"
+        symbol = "XAU" # رمز الذهب
+        curr = "USD"
+        
+        # رابط افتراضي للتوضيح (يجب تغييره لمزود خدمة حقيقي)
+        url = f"https://www.goldapi.io/api/{symbol}/{curr}"
+        headers = {"x-access-token": api_key}
+        
+        # 2. الاتصال بالإنترنت
+        # response = requests.get(url, headers=headers)
+        # data = response.json()
+        
+        # --- (محاكاة للبيانات القادمة لغرض الشرح) ---
+        # لنفترض أن السعر العالمي للأونصة اليوم هو 2000 دولار
+        # الأونصة = 31.1035 جرام
+        # سعر الجرام = 2000 / 31.1035 = 64.30 دولار
+        simulated_price_per_gram_usd = 64.30 
+        
+        # 3. إذا كانت عملة النظام يمني، نحول السعر (أو نجلبه باليمني مباشرة إذا المصدر يدعم)
+        exchange_rate = 530.0 # سعر صرف الدولار مقابل الريال (يجب جلبه من النظام أيضاً)
+        price_in_yer = simulated_price_per_gram_usd * exchange_rate
+        
+        # 4. الحفظ باستخدام دالتك الرائعة
+        # نستدعي دالتك الموجودة سابقاً لتسجيل السعر
+        frappe.call('path.to.your.module.update_price', 
+            asset_type='gold',
+            value=price_in_yer,
+            currency='YER',
+            provider='Auto API (GoldAPI)'
+        )
+        
+        return "Updated Successfully"
+
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Gold Auto Update Failed")

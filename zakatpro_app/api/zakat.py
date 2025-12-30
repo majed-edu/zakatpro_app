@@ -815,7 +815,7 @@ def calculate(type=None, payload=None, **kwargs):
             total_value = weight * price 
             
             # هنا النصاب هو (الوزن المحدد في الواجهة * السعر الحالي)
-            # مثال: وضعت 90 في الواجهة، سيضربها في سعر الذهب اليوم
+            # مثال: وضعت 85 في الواجهة، سيضربها في سعر الذهب اليوم
             nisab_value = db_threshold * price 
             
             if db_threshold == 0 or weight >= db_threshold:
@@ -838,7 +838,6 @@ def calculate(type=None, payload=None, **kwargs):
             elif zakat_type_doc.asset_type in ['cash', 'trade', 'stock']:
                 gold_price, _ = get_latest_price('gold')
                 if gold_price:
-                    
                     nisab_value = 85.0 * gold_price # نصاب الذهب الافتراضي
                 else:
                     nisab_value = 0 
@@ -920,16 +919,21 @@ def calculate(type=None, payload=None, **kwargs):
         frappe.db.commit()
 
         # F. Response
+     # F. Response
         return resp_success({
             "snapshot_id": snapshot.name,
             "zakat_record_id": zakat_record.name,
             "order_number": zakat_record.order_number,
             "zakat_type": code,
-            "nisab": nisab_value,
-            "zakat_amount": final_amount,
+            
+            # ✅ التعديلات هنا لتتوافق مع Flutter Entity
+            "zakat_amount": final_amount,          # المبلغ الواجب دفعه
+            "total_value": total_value,            # إجمالي الثروة (totalAssets في فلاتر)
+            "nisab_value": nisab_value,            # حد النصاب (nisabThreshold في فلاتر)
+            
             "currency": currency,
             "status": zakat_record.status,
-            "is_nisab_met": (total_value >= nisab_value),
+            "is_nisab_met": (total_value >= nisab_value), # معلومة إضافية مفيدة
             "message": "تم الحساب بنجاح"
         })
 

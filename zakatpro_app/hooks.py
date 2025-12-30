@@ -8,14 +8,6 @@ app_license = "mit"
 # ----------------------------------------------------------
 # DOCTYPE MODULE OVERRIDES
 # ----------------------------------------------------------
-'''
-ملف hooks.py هو الذي:
-يعرف التطبيق.
-يربط الجداول بملفات الكود.
-يفعل نظام الحماية (Guard).
-يضمن انتقال الإعدادات المهمة بين الأجهزة.
-'''
-
 override_doctype_module = {
     "Zakat Record": "zakatpro_app.zakat_pro",
     "Cart": "zakatpro_app.zakat_pro",
@@ -31,16 +23,6 @@ override_doctype_module = {
     "ZakatNisabHistory": "zakatpro_app.zakat_pro",
     "AdminNotification": "zakatpro_app.zakat_pro"
 }
-
-# doc_events = {
-#     "Zakat Type": {
-#         "before_save": "zakatpro_app.guard.nisab_guard.prevent_manual_change"
-#     },
-#     "Price Source": {
-#         "on_update": "zakatpro_app.guard.nisab_guard.log_price_change"
-#     }
-# }
-
 doc_events = {
     "Zakat Type": {
         "before_save": "zakatpro_app.guard.nisab_guard.prevent_manual_change"
@@ -50,8 +32,6 @@ doc_events = {
     }
 }
 
-
-
 fixtures = [
     "Zakat Type",
     "Price Source",
@@ -60,27 +40,12 @@ fixtures = [
 
 
 
-# # عند تسجيل الدخول، اذهب إلى هذه الدالة
-# on_login = "zakatpro_app.auth_admin.redirect_after_login"
-
-# # Include layout assets on all website pages and inject sidebar via JS
-# web_include_css = "/assets/zakatpro_app/css/layout.css"
-# web_include_js = "/assets/zakatpro_app/js/web_sidebar_inject.js"
-
-# عند تسجيل الدخول
+# عند تسجيل الدخول، اذهب إلى هذه الدالة
 on_login = "zakatpro_app.auth_admin.redirect_after_login"
 
-# # Include assets (نتركها)
-# web_include_css = "/assets/zakatpro_app/css/layout.css"
-# web_include_js = "/assets/zakatpro_app/js/web_sidebar_inject.js"
 
-
-
-
-
-# اخفاء خيارات الملف الشخصي عن الادمن
-app_include_js = "/assets/zakatpro_app/js/cleanup_navbar.js"
-# ----------------------------------------------------------
-
-
-app_include_css = "/assets/zakatpro_app/css/zakat_theme.css"
+scheduler_events = {
+    "daily": [
+        "zakatpro_app.api.price.fetch_daily_gold_price"
+    ]
+}

@@ -1,5 +1,6 @@
 import frappe
 from typing import Optional, Dict, Any
+from datetime import datetime
 
 from frappe.utils import now
 from frappe.utils.pdf import get_pdf
@@ -40,70 +41,259 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
     amount = getattr(receipt, "amount", None)
     created_at = getattr(receipt, "created_at", None) or now()
 
-    # Enhance the HTML receipt design with improved structure and details
+# استيراد الخطوط والألوان لتطابق تصميم التطبيق الفاخر
+# 💎 Fix: Single Page PDF Receipt (No Empty Page)
     return f"""
-    <html>
+    <!DOCTYPE html>
+    <html lang="ar" dir="rtl">
     <head>
-      <meta charset="utf-8"/>
-      <style>
-        body {{
-            font-family: Arial, sans-serif; font-size: 14px;
-            background-color: #f7f7f7;
-            color: #333;
-        }}
-        .header {{
-            text-align: center; margin-bottom: 20px;
-        }}
-        .header h2 {{
-            color: #008CBA;
-            font-size: 24px;
-            font-weight: bold;
-        }}
-        .box {{
-            border: 2px solid #008CBA; padding: 20px; border-radius: 10px;
-            background-color: #fff; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }}
-        .row {{
-            margin: 10px 0;
-        }}
-        .label {{
-            display: inline-block; width: 180px; font-weight: bold;
-        }}
-        .muted {{
-            color: #777; font-size: 12px;
-        }}
-        .footer {{
-            text-align: center; margin-top: 20px;
-            font-size: 12px; color: #aaa;
-        }}
-      </style>
+        <meta charset="utf-8"/>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+        
+        <style>
+            /* 1. ضبط إعدادات الصفحة لتكون A4 بالضبط */
+            @page {{
+                size: A4;
+                margin: 0; /* إلغاء هوامش الطابعة الافتراضية */
+            }}
+            
+            /* 2. تصفير الهوامش العامة لمنع الصفحة الزائدة */
+            * {{
+                box-sizing: border-box;
+            }}
+
+            html, body {{
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                font-family: 'Cairo', sans-serif;
+                background-color: #f4f6f9;
+                -webkit-print-color-adjust: exact;
+            }}
+
+            /* حاوية مرنة لتوسيط البطاقة دون دفع الصفحة للأسفل */
+            .page-container {{
+                width: 100%;
+                min-height: 100vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 20px; /* مسافة أمان صغيرة حول البطاقة */
+            }}
+            
+            /* تصميم البطاقة */
+            .card {{
+                width: 100%;
+                max-width: 650px; /* عرض مناسب للقراءة */
+                background-color: #ffffff;
+                border-radius: 20px;
+                border: 1px solid #eaeaea;
+                overflow: hidden; /* قص أي محتوى زائد */
+                box-shadow: none; /* الظلال لا تظهر جيداً في الطباعة، نلغيها لتوفير الحبر والمساحة */
+                
+                /* 🔥 هذا السطر يمنع انقسام البطاقة لصفحتين */
+                page-break-inside: avoid; 
+                break-inside: avoid;
+            }}
+            
+            /* --- الهيدر --- */
+            .header {{
+                background-color: #fcfcfc;
+                padding: 30px 20px 15px; /* تقليل المسافات */
+                text-align: center;
+                border-bottom: 1px solid #f0f0f0;
+            }}
+            
+            .icon-circle {{
+                width: 50px;
+                height: 50px;
+                background-color: #e0f2f1;
+                color: #009688;
+                border-radius: 50%;
+                line-height: 50px;
+                font-size: 26px;
+                margin: 0 auto 10px;
+                display: block;
+                text-align: center;
+            }}
+
+            .header h1 {{
+                margin: 0;
+                color: #2D3436;
+                font-size: 22px;
+                font-weight: 800;
+            }}
+            .header p {{
+                margin: 5px 0 0;
+                color: #636e72;
+                font-size: 12px;
+            }}
+
+            /* --- المبلغ --- */
+            .amount-section {{
+                text-align: center;
+                padding: 25px 20px;
+                background-color: rgba(0, 150, 136, 0.02);
+            }}
+            .amount-label {{
+                font-size: 11px;
+                color: #b2bec3;
+                font-weight: 600;
+                margin-bottom: 4px;
+                display: block;
+            }}
+            .amount-number {{
+                font-size: 38px;
+                font-weight: 900;
+                color: #009688;
+                font-family: 'Cairo', sans-serif;
+            }}
+            .currency {{
+                font-size: 16px;
+                font-weight: bold;
+                color: #009688;
+            }}
+
+            /* --- التفاصيل --- */
+            .details {{
+                padding: 20px 30px;
+            }}
+            
+            table {{ width: 100%; border-collapse: collapse; }}
+            td {{ padding: 6px 0; vertical-align: top; }} /* تقليل التباعد بين الأسطر */
+            
+            .label-col {{
+                width: 100px;
+                color: #b2bec3;
+                font-size: 11px;
+                font-weight: 600;
+                padding-top: 4px;
+            }}
+            .value-col {{
+                text-align: left;
+                font-weight: 700;
+                color: #2d3436;
+                font-size: 12px;
+                word-wrap: break-word; /* كسر الكلمات الطويلة */
+                max-width: 300px; /* ضمان عدم خروج النص عن الحد */
+            }}
+            
+            /* لتغليف النصوص الإنجليزية الطويلة (UUIDs) */
+            .break-text {{
+                word-break: break-all;
+                font-family: 'Courier New', monospace;
+                direction: ltr;
+                display: inline-block;
+            }}
+
+            .divider {{
+                border-top: 1px dashed #dfe6e9;
+                margin: 15px 0;
+            }}
+
+            /* --- الصندوق الرمادي --- */
+            .record-box {{
+                background-color: #F9FAFB;
+                border: 1px solid #edf2f7;
+                border-radius: 10px;
+                padding: 12px;
+                margin-top: 5px;
+            }}
+            .record-label {{
+                font-size: 10px;
+                color: #b2bec3;
+                margin-bottom: 4px;
+                display: block;
+            }}
+            .record-value {{
+                font-family: 'Courier New', monospace;
+                font-size: 12px;
+                color: #2d3436;
+                font-weight: 700;
+                word-break: break-all;
+                line-height: 1.4;
+                text-align: center; /* توسيط الرقم المرجعي */
+            }}
+
+            /* --- التذييل --- */
+            .footer {{
+                text-align: center;
+                padding: 15px;
+                background-color: #fafafa;
+                border-top: 1px solid #f0f0f0;
+                font-size: 10px;
+                color: #b2bec3;
+            }}
+        </style>
     </head>
     <body>
-      <div class="header">
-        <h2>Zakat Receipt</h2>
-        <div class="muted">Official receipt generated by the system</div>
-      </div>
 
-      <div class="box">
-        <div class="row"><span class="label">Receipt Number:</span> {escape_html(str(receipt_no))}</div>
-        <div class="row"><span class="label">Zakat Record ID:</span> {escape_html(str(zakat.name))}</div>
-        <div class="row"><span class="label">Order Number:</span> {escape_html(str(order_no))}</div>
-        <div class="row"><span class="label">Amount:</span> {escape_html(str(amount))}</div>
-        <div class="row"><span class="label">Created At:</span> {escape_html(str(created_at))}</div>
-        <div class="row"><span class="label">Issued For User:</span> {escape_html(str(user))}</div>
-      </div>
+        <div class="page-container">
+            <div class="card">
+                <div class="header">
+                    <div class="icon-circle">✔</div>
+                    <h1>إيصال عملية ناجحة</h1>
+                    <p>تم توثيق زكاتكم وإصدار الإيصال رسمياً</p>
+                </div>
 
-      <p style="margin-top:16px; font-size: 14px;">
-        This document confirms that the zakat payment has been recorded and a receipt PDF has been issued.
-      </p>
+                <div class="amount-section">
+                    <span class="amount-label">المبلغ الإجمالي المدفوع</span>
+                    <div>
+                        <span class="amount-number">{escape_html(str(amount))}</span>
+                        <span class="currency"> ر.س</span>
+                    </div>
+                </div>
 
-      <div class="footer">
-        <p>Generated by Zakat System</p>
-      </div>
+                <div class="details">
+                    <table>
+                        <tr>
+                            <td class="label-col">رقم الإيصال</td>
+                            <td class="value-col">
+                                <span class="break-text">#{escape_html(str(receipt_no))}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="label-col">رقم الطلب</td>
+                            <td class="value-col">
+                                <span class="break-text">#{escape_html(str(order_no))}</span>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="divider"></div>
+
+                    <div class="record-box">
+                        <span class="record-label">الرقم المرجعي للسجل / المعاملة</span>
+                        <div class="record-value">{escape_html(str(zakat.name))}</div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <table>
+                        <tr>
+                            <td class="label-col">تاريخ العملية</td>
+                            <td class="value-col" style="direction: ltr; text-align: left;">{escape_html(str(created_at))}</td>
+                        </tr>
+                        <tr>
+                            <td class="label-col">المستخدم</td>
+                            <td class="value-col">{escape_html(str(user))}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="footer">
+                    <p>هذا مستند إلكتروني رسمي ومعتمد من نظام الزكاة</p>
+                    <p style="margin-top:4px;">تاريخ الطباعة: {datetime.now().strftime('%Y-%m-%d')}</p>
+                </div>
+            </div>
+        </div>
+
     </body>
     </html>
     """
-
 
 def _ensure_receipt_pdf(receipt, zakat, user: str) -> Dict[str, Any]:
     """

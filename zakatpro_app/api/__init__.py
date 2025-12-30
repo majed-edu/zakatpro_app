@@ -19,3 +19,4 @@ from .password_reset import auth_forgot_password_request,auth_forgot_password_ve
 from .zakat_record import create_zakat_record
 from .paypal_webhook import paypal_webhook
 from .user_password_change import user_password_changing
+from .general_notification import get_active_notifications
