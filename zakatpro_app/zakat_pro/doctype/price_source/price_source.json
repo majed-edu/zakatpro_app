@@ -18,8 +18,7 @@
    "fieldname": "asset_type",
    "fieldtype": "Select",
    "label": "Asset Type",
-   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock",
-   "reqd": 1,
+   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock\nsheep\ncow_tabi\ncow_musinnah\ncamel_bint_makhad\ncamel_bint_labun\ncamel_hiqqah\ncamel_jadhah",   "reqd": 1,
    "in_list_view": 1,
    "columns": 2
   },
