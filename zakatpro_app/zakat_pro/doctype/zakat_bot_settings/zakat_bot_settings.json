@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "field:name",
+ "creation": "2025-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_general",
+  "enabled",
+  "cb_config",
+  "default_gold_price",
+  "sb_connection",
+  "n8n_webhook_url"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_general",
+   "fieldtype": "Section Break",
+   "label": "General Settings"
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable Zakat Bot Service"
+  },
+  {
+   "fieldname": "cb_config",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "40000",
+   "fieldname": "default_gold_price",
+   "fieldtype": "Currency",
+   "label": "Default Gold Price (Fallback)",
+   "description": "السعر الاحتياطي للذهب في حال فشل جلب السعر من السوق"
+  },
+  {
+   "fieldname": "sb_connection",
+   "fieldtype": "Section Break",
+   "label": "Connection Details"
+  },
+  {
+   "fieldname": "n8n_webhook_url",
+   "fieldtype": "Data",
+   "label": "N8N Webhook URL",
+   "reqd": 1,
+   "description": "Production URL from n8n"
+  }
+ ],
+ "issingle": 1,
+ "istable": 0,
+ "modified": "2026-01-01 22:32:29.857327",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Bot Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}
+
+

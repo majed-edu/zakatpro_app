@@ -243,7 +243,7 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
                     <span class="amount-label">المبلغ الإجمالي المدفوع</span>
                     <div>
                         <span class="amount-number">{escape_html(str(amount))}</span>
-                        <span class="currency"> ر.س</span>
+                        <span class="currency"> ر.ي</span>
                     </div>
                 </div>
 

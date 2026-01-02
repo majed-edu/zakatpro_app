@@ -50,54 +50,55 @@ from .utils import resp_error, resp_success
 from .auth_utils import require_api_key
 
 # ------------------------------------------------------------------
-# 1️⃣ READ: Get Latest Price (للموبايل - قراءة السعر)
+# 1️⃣ READ: Get Latest Price (Optimized Sorting)
 # ------------------------------------------------------------------
 @frappe.whitelist()
 @require_api_key
 def price_source_latest(asset_type="gold", **kwargs):
     """
-    Get the latest price for a specific asset (e.g., gold).
-    Using 'creation' for sorting to ensure precision.
+    Get the latest price based on Effective Date first, then Creation time.
+    This ensures that backdated entries are handled correctly.
     """
     try:
-        # تنظيف المدخلات
+        # 1. تنظيف المدخلات (Input Sanitization)
         asset_type = (asset_type or "gold").strip()
 
-        # ✅ الترتيب حسب وقت الإنشاء (creation) لضمان جلب الأحدث بدقة
-        record = frappe.get_all(
+        # 2. الاستعلام من قاعدة البيانات مع الترتيب الدقيق
+        # الترتيب: effective_date desc (الأحدث تاريخاً) -> ثم creation desc (الأحدث إدخالاً في نفس اليوم)
+        records = frappe.get_all(
             "Price Source",
             filters={"asset_type": asset_type},
-            # أضفنا creation للقائمة
             fields=["value", "currency", "provider", "effective_date", "creation"],
-            # الترتيب يعتمد على وقت السيرفر (الأحدث أولاً)
-            order_by="creation desc",
+            order_by="effective_date desc, creation desc", # 🔥 هنا التعديل الجوهري
             limit_page_length=1
         )
 
-        if not record:
-            return resp_error(f"No price source found for {asset_type}", 404)
+        # 3. التحقق من وجود بيانات
+        if not records:
+            return resp_error(f"No price source found for asset: {asset_type}", 404)
 
-        r = record[0]
+        latest_record = records[0]
 
+        # 4. تحويل القيمة الرقمية بأمان
         try:
-            price_value = float(r.get("value") or 0)
+            price_value = float(latest_record.get("value") or 0)
         except (TypeError, ValueError):
             price_value = 0.0
 
+        # 5. إرجاع النتيجة
         return resp_success({
             "asset_type": asset_type,
             "price": price_value,
-            "currency": r.get("currency"),
-            "provider": r.get("provider"),
-            "effective_date": r.get("effective_date"),
-            "created_at": r.get("creation") # لكي تتأكد من وقت السجل
-        }, "Price retrieved successfully")
+            "currency": latest_record.get("currency"),
+            "provider": latest_record.get("provider"),
+            "effective_date": latest_record.get("effective_date"),
+            "system_created_at": latest_record.get("creation") # مفيد للتدقيق
+        }, "Latest price retrieved successfully")
 
     except Exception:
-        frappe.log_error(frappe.get_traceback(), "Price Source Error")
-        return resp_error("Internal server error", 500)
-
-
+        # تسجيل الخطأ في السجلات للعودة إليه لاحقاً
+        frappe.log_error(frappe.get_traceback(), "Zakat Price Source Error")
+        return resp_error("Internal server error while fetching price", 500)
 # ------------------------------------------------------------------
 # 2️⃣ WRITE: Update Price (للأدمن والاختبار - تحديث السعر)
 # ------------------------------------------------------------------
