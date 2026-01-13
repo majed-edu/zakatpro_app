@@ -1,10 +1,9 @@
 {
- "doctype": "DocType",
- "name": "Price Source",
- "module": "Zakat Pro",
- "custom": 1,
+ "actions": [],
  "autoname": "format:PRC-{asset_type}-{#####}",
- "title_field": "provider",
+ "creation": "2025-12-31 16:38:53.582679",
+ "doctype": "DocType",
+ "engine": "InnoDB",
  "field_order": [
   "asset_type",
   "provider",
@@ -15,46 +14,46 @@
  ],
  "fields": [
   {
+   "columns": 2,
    "fieldname": "asset_type",
    "fieldtype": "Select",
-   "label": "Asset Type",
-   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock\nsheep\ncow_tabi\ncow_musinnah\ncamel_bint_makhad\ncamel_bint_labun\ncamel_hiqqah\ncamel_jadhah",   "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "label": "Asset Type",
+   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock\nsheep\ncow_tabi\ncow_musinnah\ncamel_bint_makhad\ncamel_bint_labun\ncamel_hiqqah\ncamel_jadhah",
+   "reqd": 1
   },
   {
+   "default": "Manual Entry",
    "fieldname": "provider",
    "fieldtype": "Data",
-   "label": "Provider",
-   "default": "Manual Entry",
-   "in_list_view": 0
+   "label": "Provider"
   },
   {
+   "columns": 2,
    "fieldname": "value",
    "fieldtype": "Float",
-   "label": "Value",
-   "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "label": "Value",
+   "reqd": 1
   },
   {
+   "columns": 1,
+   "default": "YER",
    "fieldname": "currency",
    "fieldtype": "Link",
+   "in_list_view": 1,
    "label": "Currency",
    "options": "Currency",
-   "default": "YER",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 1
+   "reqd": 1
   },
   {
+   "columns": 2,
+   "default": "Today",
    "fieldname": "effective_date",
    "fieldtype": "Date",
-   "label": "Effective Date",
-   "default": "Today",
-   "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "label": "Effective Date",
+   "reqd": 1
   },
   {
    "fieldname": "created_at",
@@ -63,12 +62,31 @@
    "read_only": 1
   }
  ],
+ "links": [],
+ "modified": "2026-01-08 21:57:57.530596",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Price Source",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
  "permissions": [
   {
-   "role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
   },
   {
-   "role": "Administrator", "read": 1, "write": 1, "create": 1
+   "create": 1,
+   "read": 1,
+   "role": "Administrator",
+   "write": 1
   }
- ]
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "provider"
 }

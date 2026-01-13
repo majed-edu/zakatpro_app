@@ -8,8 +8,12 @@
  "field_order": [
   "user",
   "calculation_snapshot",
+  "section_break_details",
+  "items",
+  "section_break_financials",
   "zakat_type",
   "price_source",
+  "currency",
   "nisab",
   "zakat_amount",
   "amount_paid",
@@ -34,6 +38,23 @@
    "options": "Calculation Snapshot"
   },
   {
+   "fieldname": "section_break_details",
+   "fieldtype": "Section Break",
+   "label": "Transaction Details"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Zakat Cart Items",
+   "options": "Zakat Record Item",
+   "description": "تفاصيل عناصر السلة المرتبطة بهذا السجل"
+  },
+  {
+   "fieldname": "section_break_financials",
+   "fieldtype": "Section Break",
+   "label": "Financial Summary"
+  },
+  {
    "fieldname": "zakat_type",
    "fieldtype": "Link",
    "label": "Zakat Type",
@@ -46,14 +67,13 @@
    "options": "Price Source"
   },
   {
-  "fieldname": "currency",
-  "fieldtype": "Link",
-  "label": "Currency",
-  "options": "Currency",
-  "reqd": 1,
-  "in_list_view": 1
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
   },
-
   {
    "fieldname": "nisab",
    "fieldtype": "Currency",

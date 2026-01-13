@@ -1,90 +1,34 @@
-# Copyright (c) 2025, mohammed alhomri and contributors
-# For license information, please see license.txt
-
-# import frappe
+import frappe
 from frappe.model.document import Document
-
+from frappe.utils import flt
 
 class PriceSource(Document):
-	pass
+    def after_save(self):
+        """
+        يعمل هذا الكود تلقائياً بعد حفظ السعر
+        """
+        self.update_bot_settings()
 
-
-
-
-
-
-# {
-#  "doctype": "DocType",
-#  "name": "Price Source",
-#  "module": "Zakat Pro",
-#  "custom": 1,
-#  "autoname": "format:PRC-{asset_type}-{#####}",
-#  "title_field": "provider",
-#  "field_order": [
-#   "asset_type",
-#   "provider",
-#   "value",
-#   "currency",
-#   "effective_date",
-#   "created_at"
-#  ],
-#  "fields": [
-#   {
-#    "fieldname": "asset_type",
-#    "fieldtype": "Select",
-#    "label": "Asset Type",
-#    "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock",
-#    "reqd": 1,
-#    "in_list_view": 1,
-#    "columns": 2
-#   },
-#   {
-#    "fieldname": "provider",
-#    "fieldtype": "Data",
-#    "label": "Provider",
-#    "default": "Manual Entry",
-#    "in_list_view": 0
-#   },
-#   {
-#    "fieldname": "value",
-#    "fieldtype": "Float",
-#    "label": "Value",
-#    "reqd": 1,
-#    "in_list_view": 1,
-#    "columns": 2
-#   },
-#   {
-#    "fieldname": "currency",
-#    "fieldtype": "Link",
-#    "label": "Currency",
-#    "options": "Currency",
-#    "default": "YER",
-#    "reqd": 1,
-#    "in_list_view": 1,
-#    "columns": 1
-#   },
-#   {
-#    "fieldname": "effective_date",
-#    "fieldtype": "Date",
-#    "label": "Effective Date",
-#    "default": "Today",
-#    "reqd": 1,
-#    "in_list_view": 1,
-#    "columns": 2
-#   },
-#   {
-#    "fieldname": "created_at",
-#    "fieldtype": "Datetime",
-#    "label": "Created At",
-#    "read_only": 1
-#   }
-#  ],
-#  "permissions": [
-#   {
-#    "role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1
-#   },
-#   {
-#    "role": "Administrator", "read": 1, "write": 1, "create": 1
-#   }
-#  ]
-# }
+    def update_bot_settings(self):
+        # تنفيذ الكود فقط إذا كان الأصل هو الذهب
+        if self.asset_type == 'gold':
+            
+            # جلب أحدث سعر للذهب بناء على التاريخ (لتفادي الأخطاء إذا قمت بتعديل سجل قديم)
+            latest_price_data = frappe.db.get_value(
+                "Price Source", 
+                {"asset_type": "gold"}, 
+                "value", 
+                order_by="effective_date desc, creation desc"
+            )
+            
+            if latest_price_data:
+                latest_price = flt(latest_price_data)
+                
+                # جلب إعدادات البوت
+                settings = frappe.get_single("Zakat Bot Settings")
+                
+                # مقارنة السعر لتجنب الحفظ المتكرر بلا داع
+                if flt(settings.default_gold_price) != latest_price:
+                    settings.default_gold_price = latest_price
+                    settings.save(ignore_permissions=True)
+                    frappe.msgprint(f"✅ تم تحديث إعدادات البوت إلى السعر الجديد: {latest_price}")

@@ -12,6 +12,19 @@ POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_not
 Content-Type: application/json
 
 {}
+# ------------------------------------------------------------------
+#  المرحلة التاسعة: الملف الشخصي الآمن (Secure Profile)
+#  (يختبر الدالة المؤمنة: user_profile_get)
+# ------------------------------------------------------------------
+
+### 18. جلب بيانات الملف الشخصي (Get Profile - Secure)
+# ✅ المتوقع: 200 OK مع بيانات JSON تحتوي على (full_name, email, user, phone)
+# لاحظ أننا نستخدم GET لأننا قيدنا الدالة للقراءة فقط
+GET {{baseUrl}}/api/method/zakatpro_app.api.user_profile_get
+Authorization: token {{apiKey}}:{{apiSecret}}
+
+
+
 
 ### 13. اختبار جلب الإشعارات النشطة (Get Active Notifications)
 POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_notifications
@@ -63,18 +76,8 @@ Content-Type: application/json
 # ------------------------------------------------------------------
 #  المرحلة الأولى: بناء السلة (Shopping)
 # ------------------------------------------------------------------
-
-### 1. إضافة العنصر الأول (زكاة مال)
-POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "title": "زكاة المال المدخر",
-    "zakat_type": "Cash",
-    "amount": 25000,
-    "currency": "YER"
-}
+### حساب الزكاة (Calculate Zakat) - SILVER
+# ✅ المتوقع: 200 OK مع JSON يحتوي نتيجة الحساب حسب النوع والمدخلات
 
 ### 2. إضافة عنصر ثاني (صدقة عامة - اختياري)
 POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
@@ -106,7 +109,7 @@ Authorization: token {{apiKey}}:{{apiSecret}}
 Content-Type: application/json
 
 {
-    "cart_id": "2unucr595c",
+    "cart_id": "hbpf05t782",
     "method": "paypal"
 }
 
@@ -121,9 +124,9 @@ Authorization: token {{apiKey}}:{{apiSecret}}
 Content-Type: application/json
 
 {
-    "transaction_id": "TXN-0e218fae70d09f1e64a81ddc283587d2f3fe166f531ddbb9eae0684f",
+    "transaction_id": "TXN-25e885135f451e02bc4db0b84666c38871a5111daaa815c34cb98ebf",
     "status": "Success",
-    "gateway_ref": "PAYPALEF-4459999"
+    "gateway_ref": "PAYPALEF-459999"
 }
 
 ### 6. التحقق النهائي (اختياري)
@@ -201,7 +204,7 @@ Authorization: token {{apiKey}}:{{apiSecret}}
 Content-Type: application/json
 
 {
-    "zakat_record_id": "ZR-00000142"
+    "zakat_record_id": "ZR-00000265"
 }
 
 ### 11. جلب تفاصيل الإيصال (Get Receipt Details)
@@ -211,7 +214,7 @@ Authorization: token {{apiKey}}:{{apiSecret}}
 Content-Type: application/json
 
 {
-    "receipt_id": "d3ul5r7me5"
+    "receipt_id": "hb2o9vr9ci"
 }
 
 # ------------------------------------------------------------------
@@ -295,3 +298,136 @@ Content-Type: application/json
     "usr": "mohammed@example.com",
     "pwd": "NewStrongPassword123"
 }
+
+
+
+### =========================================================
+### Stripe Integration Tests (Frappe)
+### File: stripe_tests.http
+### =========================================================
+# ----------------------------------------------------------
+# 0) (اختياري) فحص سريع أن السيرفر شغال
+# ----------------------------------------------------------
+GET {{baseUrl}}/api/method/frappe.ping
+
+
+
+# ----------------------------------------------------------
+# 1) Initiate Stripe Checkout (Create Payment + Session)
+# Endpoint:
+#   zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# Notes:
+# - Requires Authorization (logged-in user)
+# - Will create Payment (Pending) + Stripe Checkout Session
+# - Returns: payment_url, payment_id, stripe_currency, stripe_amount
+# ----------------------------------------------------------
+### 1. حساب الزكاة للحصول على snapshot_id
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "SILVER",
+  "payload": {
+    "weight": 4000
+  }
+}
+### 1. إضافة العنصر الأول (زكاة مال)
+POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+    "title": "زكاة المال المدخر",
+    "zakat_type": "SILVER",
+    "amount": 4000,
+    "snapshot_id":"CALC-00000068",
+    "currency": "YER"
+}
+
+### 1.1 إنشاء جلسة دفع Stripe (بدون cart_id)
+POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "amount": 4000,
+  "currency": "YER",
+  "order_metadata": {
+    "base_url": "{{baseUrl}}",
+    "cart_id": "agcatsnb9b",
+    "note": "Stripe test",
+    "zakat_type": "SILVER",
+    "calculation_snapshot": "CALC-00000068"
+
+  }
+}
+
+
+### 1.2 إنشاء جلسة دفع Stripe (مع cart_id)
+# ملاحظة: ضع cart_id الصحيح من نظامك
+POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "amount": 4000,
+  "currency": "YER",
+  "order_metadata": {
+    "base_url": "{{baseUrl}}",
+    "cart_id": "hb1s28hnqc",
+    "note": "Stripe test with cart_id",
+    "zakat_type": "SILVER"
+  }
+}
+
+
+# ----------------------------------------------------------
+# 2) (يدوي) إكمال الدفع في Stripe للحصول على session_id
+# ----------------------------------------------------------
+# بعد تنفيذ 1.1 أو 1.2:
+# - افتح payment_url في المتصفح
+# - أكمل الدفع في Stripe Test Mode
+# - بعد النجاح سترجع لعنوان:
+#   ...handle_stripe_return?payment_id=PAY-XXX&session_id=cs_test_...&result=success
+# انسخ session_id وضعه في الطلب التالي.
+# ----------------------------------------------------------
+
+
+# ----------------------------------------------------------
+# 3) Handle Return (Finalize)
+# Endpoint:
+#   zakatpro_app.api.stripe_integration.handle_stripe_return
+# Notes:
+# - allow_guest=True -> لا ترسل Authorization
+# - يتوقع: payment_id + session_id
+# - إذا نجح: يحدّث Payment -> Success + ينشئ Zakat Record + PTX + Receipt (+ PDF non-blocking)
+# ----------------------------------------------------------
+
+### 3.1 تأكيد الدفع (Success) - Guest
+# ضع payment_id من رد initiate، و session_id من رابط النجاح بعد الدفع
+GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=success
+
+
+### 3.2 محاكاة إلغاء الدفع (Cancel) - Guest
+# ملاحظة: دالتك لا تستخدم result فعلياً لاتخاذ قرار، لكنها تضيفه في الرابط فقط.
+# يبقى الأهم هو session_id وحالة الدفع في Stripe.
+GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=cancel
+
+
+# ----------------------------------------------------------
+# 4) Negative / Edge Tests (اختبارات فشل متوقعة)
+# ----------------------------------------------------------
+
+### 4.1 بدون session_id (Expected: Missing session_id + Payment -> Failed)
+GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE
+
+
+### 4.2 payment_id غير موجود (Expected: System Error / Payment not found داخل logs)
+GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_NOT_EXISTS&session_id=SESSION_ID_HERE&result=success
+
+
+### 4.3 Session mismatch (سيتطلب session_id حقيقي لكن لا يطابق gateway_ref)
+# هذه قد تنتهي برسالة "Session mismatch" إذا كان session_id صحيح ويختلف عن المخزن.
+# إذا session_id غير صحيح (ليس موجود في Stripe) غالباً سترجع "System Error: callback failed".
+GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_OTHER_HERE&result=success

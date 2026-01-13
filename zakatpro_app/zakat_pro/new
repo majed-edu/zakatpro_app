@@ -1,0 +1,2484 @@
+zakatpro_app/zakat_pro/doctype/zakatnisabhistory/zakatnisabhistory.py
+
+
+
+import frappe
+from frappe.model.document import Document
+from frappe import _
+
+class ZakatNisabHistory(Document):
+    def validate(self):
+        # إذا لم يكن السجل جديداً (أي أنه موجود مسبقاً ويتم تعديله)
+        if not self.is_new():
+            frappe.throw(_("لا يمكن تعديل سجلات التاريخ بعد حفظها. هذه السجلات محمية للنظام."))
+
+    def on_trash(self):
+        # منع الحذف نهائياً
+        frappe.throw(_("غير مسموح بحذف سجلات التاريخ لضمان سلامة التدقيق المالي."))
+
+----------------
+zakatpro_app/zakat_pro/doctype/zakatnisabhistory/zakatnisabhistory.json
+{
+ "actions": [],
+ "autoname": "format:{change_type}-{zakat_type}-{changed_at}",
+ "creation": "2025-12-25 00:01:04.274514",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "zakat_type",
+  "change_type",
+  "old_value",
+  "new_value",
+  "changed_by",
+  "changed_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Zakat Type / Source",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "change_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Change Type",
+   "options": "Nisab\nPrice",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "old_value",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Old Value",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "new_value",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "New Value",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "changed_by",
+   "fieldtype": "Link",
+   "label": "By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "default": "Now",
+   "fieldname": "changed_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Date",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2025-12-25 00:40:00.000000",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "ZakatNisabHistory",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "System Manager",
+   "write": 0,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "changed_at",
+ "sort_order": "DESC",
+ "states": []
+}
+------------------------
+zakatpro_app/zakat_pro/doctype/zakat_type/zakat_type.py
+
+
+import frappe
+from frappe.model.document import Document
+from frappe.utils import now
+
+class ZakatType(Document):
+    def before_save(self):
+        # 1. التحقق من أن السجل موجود مسبقاً (وليس إنشاء جديد)
+        if not self.is_new():
+            # 2. جلب القيمة القديمة من قاعدة البيانات
+            old_val = frappe.db.get_value("Zakat Type", self.name, "threshold")
+            
+            # 3. إذا تغيرت القيمة، سجل في التاريخ
+            if old_val is not None and float(old_val) != float(self.threshold or 0):
+                self.create_history_log(old_val, self.threshold)
+
+    def create_history_log(self, old_v, new_v):
+        # إنشاء سجل في DocType التاريخ
+        frappe.get_doc({
+            "doctype": "ZakatNisabHistory",
+            "zakat_type": self.name,
+            "old_value": float(old_v),
+            "new_value": float(new_v),
+            "changed_by": frappe.session.user or "Administrator",
+            "changed_at": now()
+        }).insert(ignore_permissions=True)
+
+
+zakatpro_app/zakat_pro/doctype/zakat_type/zakat_type.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:code",
+ "creation": "2025-12-24 07:05:40.325565",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "is_active",
+  "section_break_config",
+  "asset_type",
+  "calculation_mode",
+  "unit",
+  "column_break_1",
+  "threshold",
+  "zakat_rate",
+  "initial_price",
+  "section_break_schema",
+  "input_schema",
+  "description",
+  "created_by"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "description": "Unique Identifier (e.g. GOLD, FITR, CROPS_RAIN)",
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "columns": 3,
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "columns": 1,
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Active"
+  },
+  {
+   "fieldname": "section_break_config",
+   "fieldtype": "Section Break",
+   "label": "Configuration"
+  },
+  {
+   "fieldname": "asset_type",
+   "fieldtype": "Select",
+   "label": "Asset Type",
+   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock",
+   "reqd": 1
+  },
+  {
+   "default": "fixed_rate",
+   "fieldname": "calculation_mode",
+   "fieldtype": "Select",
+   "label": "Calculation Mode",
+   "options": "fixed_rate\nweight_based\namount_based\ncount_based\nlivestock_table\ncustom_logic",
+   "reqd": 1
+  },
+  {
+   "default": "Gram",
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "columns": 1,
+   "default": "0",
+   "fieldname": "threshold",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Nisab",
+   "reqd": 1
+  },
+  {
+   "bold": 1,
+   "description": "Enter the current price here. The system will auto-create a Price Source record.",
+   "fieldname": "initial_price",
+   "fieldtype": "Float",
+   "label": "Current Market Price"
+  },
+  {
+   "columns": 1,
+   "default": "0.025",
+   "fieldname": "zakat_rate",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_schema",
+   "fieldtype": "Section Break",
+   "label": "App Configuration"
+  },
+  {
+   "default": "[]",
+   "fieldname": "input_schema",
+   "fieldtype": "Code",
+   "label": "Input Schema (JSON)",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "created_by",
+   "fieldtype": "Link",
+   "label": "Created By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2025-12-24 23:13:22.457514",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Type",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Administrator",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Zakat Admin",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+
+------------
+zakatpro_app/zakat_pro/doctype/zakat_record/zakat_record.py
+import frappe
+from frappe.model.document import Document
+
+
+class ZakatRecord(Document):
+    """
+    Zakat Record Controller
+    -----------------------
+    قواعد صارمة:
+    - لا يُسمح بالتعديل أو الحذف بعد الدفع (Paid)
+    - لا يُسمح بقيم سالبة
+    - المبالغ تُحسب تلقائياً
+    - حماية شرعية وبيانية كاملة
+    """
+
+    # -------------------------------------------------
+    # Validation (قبل الحفظ)
+    # -------------------------------------------------
+    def validate(self):
+        self._validate_amounts()
+        
+        self._validate_paid_lock()
+
+    # -------------------------------------------------
+    # Prevent update after Paid
+    # -------------------------------------------------
+    def before_save(self):
+        if self.is_paid_and_locked() and not self.is_new():
+            frappe.throw(
+                "This Zakat Record is already PAID and cannot be modified.",
+                frappe.PermissionError
+            )
+        self._compute_outstanding()
+    # -------------------------------------------------
+    # Prevent delete after Paid
+    # -------------------------------------------------
+    def on_trash(self):
+        if self.is_paid_and_locked():
+            frappe.throw(
+                "Paid Zakat Records cannot be deleted.",
+                frappe.PermissionError
+            )
+
+    # -------------------------------------------------
+    # Helpers
+    # -------------------------------------------------
+    def is_paid_and_locked(self) -> bool:
+        """
+        يعتبر السجل مقفلاً شرعياً إذا كانت حالته Paid
+        """
+        return (self.status or "").lower() == "paid"
+
+    def _validate_amounts(self):
+        """
+        تحقق من صحة القيم المالية
+        """
+        self.zakat_amount = float(self.zakat_amount or 0)
+        self.amount_paid = float(self.amount_paid or 0)
+
+        if self.zakat_amount < 0:
+            frappe.throw("zakat_amount cannot be negative")
+
+        if self.amount_paid < 0:
+            frappe.throw("amount_paid cannot be negative")
+
+        if self.amount_paid > self.zakat_amount:
+            frappe.throw(
+                "amount_paid cannot exceed zakat_amount",
+                frappe.ValidationError
+            )
+
+    def _compute_outstanding(self):
+        """
+        حساب المتبقي تلقائياً
+        """
+        self.outstanding_amount = round(
+            self.zakat_amount - self.amount_paid,
+            2
+        )
+
+        # تحديث الحالة بناءً على القيم (بدون تعقيد جزئي)
+        if self.zakat_amount == 0:
+            self.status = "Open"
+        elif self.outstanding_amount == 0:
+            self.status = "Paid"
+        else:
+            self.status = "Open"
+
+    def _validate_paid_lock(self):
+        """
+        منع أي محاولة للتلاعب بسجل مدفوع
+        """
+        if self.is_paid_and_locked():
+            # منع أي تغيير في المبلغ أو النوع أو النصاب
+            protected_fields = [
+                "zakat_amount",
+                "nisab",
+                "zakat_type",
+                "user",
+                "calculation_snapshot",
+            ]
+
+            for field in protected_fields:
+                if self.has_value_changed(field):
+                    frappe.throw(
+                        f"Field '{field}' cannot be modified after payment.",
+                        frappe.PermissionError
+                    )
+
+---------------------
+zakatpro_app/zakat_pro/doctype/zakat_record/zakat_record.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "ZR-.########",
+ "creation": "2025-11-30 21:26:08.592071",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "calculation_snapshot",
+  "zakat_type",
+  "price_source",
+  "nisab",
+  "zakat_amount",
+  "amount_paid",
+  "outstanding_amount",
+  "calculation_method",
+  "notes",
+  "status",
+  "valuation_date",
+  "order_number"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "calculation_snapshot",
+   "fieldtype": "Link",
+   "label": "Calculation Snapshot",
+   "options": "Calculation Snapshot"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "label": "Zakat Type",
+   "options": "Zakat Type"
+  },
+  {
+   "fieldname": "price_source",
+   "fieldtype": "Link",
+   "label": "Price Source",
+   "options": "Price Source"
+  },
+  {
+  "fieldname": "currency",
+  "fieldtype": "Link",
+  "label": "Currency",
+  "options": "Currency",
+  "reqd": 1,
+  "in_list_view": 1
+  },
+
+  {
+   "fieldname": "nisab",
+   "fieldtype": "Currency",
+   "label": "Nisab"
+  },
+  {
+   "fieldname": "zakat_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Zakat Amount",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "\u064a\u062a\u0645 \u062a\u0639\u0628\u0626\u062a\u0647 \u0645\u0646 Payment Transaction.",
+   "fieldname": "amount_paid",
+   "fieldtype": "Currency",
+   "label": "Amount Paid"
+  },
+  {
+   "description": "total_amount - paid_amount",
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding Amount"
+  },
+  {
+   "fieldname": "calculation_method",
+   "fieldtype": "Data",
+   "label": "Calculation Method"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Notes"
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nPending\nPartial\nPaid\nCancelled\nFailed"
+  },
+  {
+   "fieldname": "valuation_date",
+   "fieldtype": "Date",
+   "label": "Valuation Date"
+  },
+  {
+   "fieldname": "order_number",
+   "fieldtype": "Data",
+   "label": "Order Number",
+   "reqd": 1,
+   "unique": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-07 21:56:29.460237",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Record",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+---------------------
+
+zakatpro_app/zakat_pro/doctype/zakat_bot_settings/zakat_bot_settings.json
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "field:name",
+ "creation": "2025-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_general",
+  "enabled",
+  "cb_config",
+  "default_gold_price",
+  "sb_connection",
+  "n8n_webhook_url"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_general",
+   "fieldtype": "Section Break",
+   "label": "General Settings"
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable Zakat Bot Service"
+  },
+  {
+   "fieldname": "cb_config",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "40000",
+   "fieldname": "default_gold_price",
+   "fieldtype": "Currency",
+   "label": "Default Gold Price (Fallback)",
+   "description": "السعر الاحتياطي للذهب في حال فشل جلب السعر من السوق"
+  },
+  {
+   "fieldname": "sb_connection",
+   "fieldtype": "Section Break",
+   "label": "Connection Details"
+  },
+  {
+   "fieldname": "n8n_webhook_url",
+   "fieldtype": "Data",
+   "label": "N8N Webhook URL",
+   "reqd": 1,
+   "description": "Production URL from n8n"
+  }
+ ],
+ "issingle": 1,
+ "istable": 0,
+ "modified": "2026-01-01 22:32:29.857327",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Zakat Bot Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}
+
+-------------------------
+zakatpro_app/zakat_pro/doctype/userprofile/userprofile.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:user",
+ "creation": "2025-12-07 21:01:05.901345",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "full_name",
+  "email",
+  "phone",
+  "email_verified",
+  "phone_verified",
+  "created_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "reqd": 1
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "default": "0",
+   "fieldname": "email_verified",
+   "fieldtype": "Check",
+   "label": "Email Verified"
+  },
+  {
+   "default": "0",
+   "fieldname": "phone_verified",
+   "fieldtype": "Check",
+   "label": "Phone Verified"
+  },
+  {
+   "default": "Now",
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-07 21:09:39.839254",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "UserProfile",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+------------------
+
+zakatpro_app/zakat_pro/doctype/receipt/receipt.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "receipt_number",
+ "creation": "2025-12-07 20:20:47.574772",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "receipt_number",
+  "zakat_record",
+  "user",
+  "amount",
+  "breakdown",
+  "pdf_file",
+  "created_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "receipt_number",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Receipt Number",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "zakat_record",
+   "fieldtype": "Link",
+   "label": "Zakat Record",
+   "options": "Zakat Record"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "default": "0.0",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "description": "JSON array of items",
+   "fieldname": "breakdown",
+   "fieldtype": "Text",
+   "label": "Breakdown (JSON)"
+  },
+  {
+   "fieldname": "pdf_file",
+   "fieldtype": "Attach",
+   "label": "PDF File"
+  },
+  {
+   "default": "Now",
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-07 20:34:24.286583",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Receipt",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+-----------------
+
+zakatpro_app/zakat_pro/doctype/price_source/price_source.json
+
+{
+ "doctype": "DocType",
+ "name": "Price Source",
+ "module": "Zakat Pro",
+ "custom": 1,
+ "autoname": "format:PRC-{asset_type}-{#####}",
+ "title_field": "provider",
+ "field_order": [
+  "asset_type",
+  "provider",
+  "value",
+  "currency",
+  "effective_date",
+  "created_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset_type",
+   "fieldtype": "Select",
+   "label": "Asset Type",
+   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock\nsheep\ncow_tabi\ncow_musinnah\ncamel_bint_makhad\ncamel_bint_labun\ncamel_hiqqah\ncamel_jadhah",   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Provider",
+   "default": "Manual Entry",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "default": "YER",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1
+  },
+  {
+   "role": "Administrator", "read": 1, "write": 1, "create": 1
+  }
+ ]
+}
+---------
+zakatpro_app/zakat_pro/doctype/payment_transaction/payment_transaction.py
+import frappe
+from frappe.model.document import Document
+
+
+class PaymentTransaction(Document):
+    """
+    Payment Transaction Controller
+    ------------------------------
+    قواعد صارمة:
+    - لا تعديل بعد Success
+    - لا حذف بعد Success
+    - المبلغ لا يُغيّر
+    - السجل يصبح غير قابل للمس بعد النجاح
+    """
+
+    # -------------------------------------------------
+    # Validation
+    # -------------------------------------------------
+    def validate(self):
+        self._validate_amount()
+        self._validate_status_lock()
+
+    # -------------------------------------------------
+    # Prevent update after Success
+    # -------------------------------------------------
+    def before_save(self):
+        if self.is_success_and_locked() and not self.is_new():
+            frappe.throw(
+                "This Payment Transaction is SUCCESSFUL and cannot be modified.",
+                frappe.PermissionError
+            )
+
+    # -------------------------------------------------
+    # Prevent delete after Success
+    # -------------------------------------------------
+    def on_trash(self):
+        if self.is_success_and_locked():
+            frappe.throw(
+                "Successful Payment Transactions cannot be deleted.",
+                frappe.PermissionError
+            )
+
+    # -------------------------------------------------
+    # Helpers
+    # -------------------------------------------------
+    def is_success_and_locked(self) -> bool:
+        """
+        يعتبر الدفع مقفلاً إذا كانت حالته Success
+        """
+        return (self.status or "").lower() == "success"
+
+    def _validate_amount(self):
+        """
+        تحقق من المبلغ
+        """
+        try:
+            self.amount = float(self.amount or 0)
+        except Exception:
+            frappe.throw("Invalid payment amount")
+
+        if self.amount <= 0:
+            frappe.throw("Payment amount must be greater than zero")
+
+    def _validate_status_lock(self):
+        """
+        منع أي تغيير في السجل بعد النجاح
+        """
+        if self.is_success_and_locked():
+            protected_fields = [
+                "amount",
+                "payment_method",
+                "reference",
+                "zakat_record",
+                "user",
+            ]
+
+            for field in protected_fields:
+                if self.has_value_changed(field):
+                    frappe.throw(
+                        f"Field '{field}' cannot be modified after payment success.",
+                        frappe.PermissionError
+                    )
+------------------------------
+
+zakatpro_app/zakat_pro/doctype/payment_transaction/payment_transaction.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-12-12 20:44:33.195984",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "transaction_id",
+  "zakat_record",
+  "amount",
+  "status",
+  "gateway",
+  "gateway_ref",
+  "raw_response",
+  "created_at",
+  "payment",
+  "receipt",
+  "payment_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "transaction_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Transaction Id",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "zakat_record",
+   "fieldtype": "Link",
+   "label": "Zakat Record",
+   "options": "Zakat Record"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nSuccess\nFailed\nRefunded"
+  },
+  {
+   "fieldname": "gateway",
+   "fieldtype": "Data",
+   "label": "Gateway"
+  },
+  {
+   "fieldname": "gateway_ref",
+   "fieldtype": "Data",
+   "label": "Gateway Ref"
+  },
+  {
+   "description": "\u0636\u0639 raw JSON response \u0647\u0646\u0627",
+   "fieldname": "raw_response",
+   "fieldtype": "Text",
+   "label": "Raw Response"
+  },
+  {
+   "default": "Now",
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment",
+   "fieldtype": "Link",
+   "label": "Payment",
+   "options": "Payment"
+  },
+  {
+   "fieldname": "receipt",
+   "fieldtype": "Link",
+   "label": "Receipt",
+   "options": "Receipt"
+  },
+  {
+   "fieldname": "payment_id",
+   "fieldtype": "Link",
+   "label": "Payment Id",
+   "options": "Payment",
+   "unique": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-19 16:36:33.680617",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Payment Transaction",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+---------
+zakatpro_app/zakat_pro/doctype/payment_allocation/payment_allocation.py
+from frappe.model.document import Document
+import frappe
+
+class PaymentAllocation(Document):
+    def validate(self):
+        has_cart = bool(self.cart_item)
+        has_zakat = bool(self.zakat_record)
+        if (not has_cart and not has_zakat) or (has_cart and has_zakat):
+            frappe.throw("Allocation must reference exactly one target: cart_item XOR zakat_record.")
+        if self.amount_applied <= 0:
+            frappe.throw("amount_applied must be > 0")
+
+
+---------
+zakatpro_app/zakat_pro/doctype/payment_allocation/payment_allocation.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-11-30 21:59:45.813462",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "payment",
+  "cart_item",
+  "zakat_record",
+  "amount_applied",
+  "created_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "payment",
+   "fieldtype": "Link",
+   "label": "Payment",
+   "options": "Payment",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cart_item",
+   "fieldtype": "Link",
+   "label": "Cart Item",
+   "options": "Cart Item"
+  },
+  {
+   "fieldname": "zakat_record",
+   "fieldtype": "Link",
+   "label": "Zakat Record",
+   "options": "Zakat Record"
+  },
+  {
+   "fieldname": "amount_applied",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount Applied",
+   "reqd": 1
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-11-30 22:03:12.660897",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Payment Allocation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+-----
+zakatpro_app/zakat_pro/doctype/payment/payment.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "['transaction_id']",
+ "creation": "2025-12-12 20:44:33.028852",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "total_amount",
+  "currency",
+  "payment_method",
+  "payment_status",
+  "idempotency_key",
+  "gateway_ref",
+  "receipt_url",
+  "metadata",
+  "created_at",
+  "applied_at",
+  "transaction_id",
+  "receipt",
+  "payment_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "payment_method",
+   "fieldtype": "Select",
+   "label": "Payment Method"
+  },
+  {
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "label": "Payment Status"
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key"
+  },
+  {
+   "fieldname": "gateway_ref",
+   "fieldtype": "Data",
+   "label": "Gateway Ref"
+  },
+  {
+   "fieldname": "receipt_url",
+   "fieldtype": "Data",
+   "label": "Receipt URL"
+  },
+  {
+   "fieldname": "metadata",
+   "fieldtype": "Text",
+   "label": "Metadata"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At"
+  },
+  {
+   "fieldname": "applied_at",
+   "fieldtype": "Datetime",
+   "label": "Applied At"
+  },
+  {
+   "description": "\u0627\u0644\u063a\u0631\u0636: \u062d\u0641\u0638 transaction_id \u0627\u0644\u0642\u0627\u062f\u0645 \u0645\u0646 PayPal \u0633\u0631\u064a\u0639\u0627\u064b \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u064a\u0647.",
+   "fieldname": "transaction_id",
+   "fieldtype": "Link",
+   "label": "Transaction Id",
+   "options": "Payment Transaction"
+  },
+  {
+   "description": "\u0627\u0644\u063a\u0631\u0636: \u0627\u0644\u0648\u0635\u0648\u0644 \u0644\u0644\u0625\u064a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 Payment.",
+   "fieldname": "receipt",
+   "fieldtype": "Link",
+   "label": "Receipt",
+   "options": "Receipt"
+  },
+  {
+   "fieldname": "payment_id",
+   "fieldtype": "Data",
+   "label": "Payment Id",
+   "unique": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-19 15:58:57.409088",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Payment",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+
+----------------
+zakatpro_app/zakat_pro/doctype/general_notification/general_notification.py
+# -*- coding: utf-8 -*-
+# Copyright (c) 2024, Zakat Pro and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe.model.document import Document
+from frappe.utils import nowdate
+
+class GeneralNotification(Document):
+	def validate(self):
+		"""
+		يتم تنفيذ هذه الدالة تلقائياً قبل الحفظ.
+		نستخدمها لضمان صحة البيانات وتنظيفها.
+		"""
+		
+		# 1. تنظيف العنوان (إزالة المسافات الزائدة من البداية والنهاية)
+		if self.title:
+			self.title = self.title.strip()
+
+		# 2. التأكد من وجود تاريخ نشر، إذا كان فارغاً نضع تاريخ اليوم
+		if not self.published_on:
+			self.published_on = nowdate()
+
+	def on_update(self):
+		"""
+		هنا سنقوم لاحقاً بإضافة كود إرسال الإشعار (Push Notification)
+		عندما يتم حفظ الإشعار وتكون حالته 'نشط'.
+		"""
+		pass
+
+
+----------------
+zakatpro_app/zakat_pro/doctype/chatbotsettings/chatbotsettings.json
+{
+  "doctype": "DocType",
+  "name": "ChatbotSettings",
+  "module": "Zakat Pro",
+  "custom": 0,
+  "autoname": "single",
+  "issingle": 1,
+  "allow_rename": 0,
+  "engine": "InnoDB",
+  "index_web_pages_for_search": 0,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "read_only": 0,
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Chatbot Enabled",
+      "default": "0",
+      "reqd": 1
+    },
+    {
+      "fieldname": "updated_at",
+      "fieldtype": "Datetime",
+      "label": "Last Updated At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "updated_by",
+      "fieldtype": "Link",
+      "label": "Updated By",
+      "options": "User",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "Zakat Admin",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0,
+      "print": 0,
+      "email": 0,
+      "share": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0,
+      "print": 0,
+      "email": 0,
+      "share": 0
+    }
+  ]
+}
+
+-----------------
+
+zakatpro_app/zakat_pro/doctype/chatbotlog/chatbotlog.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "hash", 
+ "creation": "2025-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "user_message",
+  "bot_response",
+  "created_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "user_message",
+   "fieldtype": "Text",
+   "label": "User Message"
+  },
+  {
+   "fieldname": "bot_response",
+   "fieldtype": "Text",
+   "label": "Bot Response"
+  },
+  {
+   "default": "Now",
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At"
+  }
+ ],
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "ChatbotLog",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}
+
+------------
+zakatpro_app/zakat_pro/doctype/cart_item/cart_item.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-12-12 20:44:32.950235",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item_title",
+  "calculation_snapshot",
+  "amount",
+  "amount_paid",
+  "outstanding_amount",
+  "currency",
+  "saved_as_zakat",
+  "zakat_record",
+  "created_at",
+  "input_details",
+  "base_amount",
+  "calculated_amount",
+  "zakat_type"
+ ],
+ "fields": [
+  {
+   "description": "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0639\u0646\u0635\u0631 \u062f\u0627\u062e\u0644 \u0627\u0644\u0633\u0644\u0629 (\u0645\u062b\u0644\u0627\u064b: \"Zakat on Gold\")",
+   "fieldname": "item_title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Item Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "calculation_snapshot",
+   "fieldtype": "Link",
+   "label": "Calculation Snapshot",
+   "options": "Calculation Snapshot"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "default": "0.00",
+   "fieldname": "amount_paid",
+   "fieldtype": "Currency",
+   "label": "Amount Paid"
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "default": "0",
+   "fieldname": "saved_as_zakat",
+   "fieldtype": "Check",
+   "label": "Saved As Zakat"
+  },
+  {
+   "fieldname": "zakat_record",
+   "fieldtype": "Link",
+   "label": "Zakat Record",
+   "options": "Zakat Record"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  },
+  {
+   "description": "JSON payload of input values",
+   "fieldname": "input_details",
+   "fieldtype": "Small Text",
+   "label": "Input Details"
+  },
+  {
+   "default": "0.0",
+   "fieldname": "base_amount",
+   "fieldtype": "Currency",
+   "label": "Base Amount"
+  },
+  {
+   "default": "0.0",
+   "fieldname": "calculated_amount",
+   "fieldtype": "Currency",
+   "label": "Calculated Amount"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Zakat Type",
+   "options": "Zakat Type",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2025-12-25 21:10:10.418907",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Cart Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+--------------------------------
+
+zakatpro_app/zakat_pro/doctype/cart/cart.py
+# file: zakatpro_app/zakatpro_app/doctype/cart/cart.py
+import frappe
+from frappe.model.document import Document
+
+class Cart(Document):
+    """
+    Cart parent document.
+    - compute_totals() يحسب total_amount من sum(items.amount)
+    - ويحدّث outstanding_amount لكل صف child كـ max(amount - amount_paid, 0)
+    - يتم استدعاؤه في validate (قبل الحفظ).
+    """
+
+    def validate(self):
+        # يمكنك هنا إضافة تحقق أمني إضافي إن لزم (مثلاً تحقق صلاحيات)
+        self.compute_totals()
+
+    def compute_totals(self):
+        """Compute total for cart and outstanding for each child row (Cart Item)."""
+        total = 0.0
+
+        # defensive: if no items set total 0
+        if not getattr(self, "items", None):
+            self.total_amount = 0.0
+            return
+
+        for row in self.items:
+            # ensure numeric: handle None / strings gracefully
+            try:
+                amount = float(row.amount or 0)
+            except Exception:
+                # لو أردت تسجيل الخطأ:
+                frappe.log_error(f"Invalid amount for cart item {getattr(row,'name',None)} in cart {getattr(self,'name',None)}")
+                amount = 0.0
+
+            try:
+                paid = float(row.amount_paid or 0)
+            except Exception:
+                frappe.log_error(f"Invalid amount_paid for cart item {getattr(row,'name',None)} in cart {getattr(self,'name',None)}")
+                paid = 0.0
+
+            # compute outstanding (never negative)
+            outstanding = max(0.0, amount - paid)
+            # assign back to child row (will be saved with parent)
+            row.outstanding_amount = outstanding
+
+            # accumulate total (sum of amounts)
+            total += amount
+
+        # round or format if you want specific precision, e.g. 2 decimals:
+        # total = round(total, 2)
+        self.total_amount = total
+------
+zakatpro_app/zakat_pro/doctype/cart/cart.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-12-01 22:43:29.704851",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "status",
+  "total_amount",
+  "currency",
+  "items",
+  "created_at",
+  "updated_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nChecked Out\nAbandoned"
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount",
+   "read_only": 1
+  },
+  {
+   "default": "YER",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Cart Item"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "updated_at",
+   "fieldtype": "Datetime",
+   "label": "Updated At",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-01 22:50:15.316554",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Cart",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+
+
+-----------------
+zakatpro_app/zakat_pro/doctype/calculation_snapshot/calculation_snapshot.json
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-12-12 20:44:32.815982",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "snapshot_data",
+  "source",
+  "created_at",
+  "zakat_type"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "snapshot_data",
+   "fieldtype": "Text",
+   "label": "Snapshot Data"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "Source"
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Datetime",
+   "label": "Created At"
+  },
+  {
+   "fieldname": "zakat_type",
+   "fieldtype": "Link",
+   "label": "Zakat Type",
+   "options": "Zakat Type"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-25 20:59:15.861734",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Calculation Snapshot",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
+-----------------------
+
+---------------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------
+zakatpro_app/utils/response.py
+import frappe
+
+
+def resp_success(data=None, message="OK"):
+    """
+    Unified success response
+    """
+    return {
+        "success": True,
+        "message": message,
+        "data": data or {}
+    }
+
+
+def resp_error(message, status_code=400):
+    """
+    Unified error response with HTTP status code
+    """
+    frappe.local.response["http_status_code"] = status_code
+    return {
+        "success": False,
+        "message": message
+    }
+--------------------------------
+zakatpro_app/security/paypal.py
+import hmac
+import hashlib
+import frappe
+
+
+def verify_paypal_signature(signature, raw_body):
+    if not signature or not raw_body:
+        return False
+
+    secret = frappe.conf.get("paypal_webhook_secret")
+    if not secret:
+        return False
+
+    expected = hmac.new(
+        secret.encode("utf-8"),
+        raw_body.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    return hmac.compare_digest(signature, expected)
+---------------
+zakatpro_app/patches/v1/fix_doctypes.py
+import frappe
+
+def execute():
+    fix_payment_doctype()
+    fix_cart_doctype()
+    fix_chatbotlog_doctype()
+    fix_cart_item_doctype()
+    fix_payment_transaction_doctype()
+    fix_receipt_doctype()
+
+    frappe.db.commit()
+    frappe.clear_cache()
+    print("\n✔ Patch completed successfully: All DocTypes updated.\n")
+
+
+# -------------------------------------------------------------
+# 1) Payment: Add cart Link + Fix payment_status options
+# -------------------------------------------------------------
+def fix_payment_doctype():
+    dt = "Payment"
+    meta = frappe.get_meta(dt)
+
+    # Add missing field "cart"
+    if not meta.get_field("cart"):
+        frappe.get_doc({
+            "doctype": "Custom Field",
+            "dt": dt,
+            "fieldname": "cart",
+            "label": "Cart",
+            "fieldtype": "Link",
+            "options": "Cart",
+            "insert_after": "user",
+            "reqd": 1
+        }).insert(ignore_permissions=True)
+        print("✔ Added field Payment.cart")
+
+    # Fix payment_status options
+    field = meta.get_field("payment_status")
+    correct_options = "Pending\nSuccess\nFailed\nCancelled"
+
+    if field and field.options != correct_options:
+        frappe.db.set_value("DocField", field.name, "options", correct_options)
+        print("✔ Updated Payment.payment_status options")
+
+
+# -------------------------------------------------------------
+# 2) Cart: Add value "Paid" to status
+# -------------------------------------------------------------
+def fix_cart_doctype():
+    dt = "Cart"
+    meta = frappe.get_meta(dt)
+
+    field = meta.get_field("status")
+    if field:
+        options = field.options or ""
+        if "Paid" not in options:
+            new_options = options + "\nPaid"
+            frappe.db.set_value("DocField", field.name, "options", new_options)
+            print("✔ Added 'Paid' status to Cart.status")
+
+
+# -------------------------------------------------------------
+# 3) ChatbotLog: Fix autoname to allow multiple rows
+# -------------------------------------------------------------
+def fix_chatbotlog_doctype():
+    dt = "ChatbotLog"
+    doc = frappe.get_doc("DocType", dt)
+
+    if doc.autoname == "field:user":
+        doc.autoname = "format:CL-{######}"
+        doc.save(ignore_permissions=True)
+        print("✔ Updated ChatbotLog.autoname to format:CL-{######}")
+
+
+# -------------------------------------------------------------
+# 4) Cart Item: Add created_at if missing
+# -------------------------------------------------------------
+def fix_cart_item_doctype():
+    dt = "Cart Item"
+    meta = frappe.get_meta(dt)
+
+    if not meta.get_field("created_at"):
+        frappe.get_doc({
+            "doctype": "Custom Field",
+            "dt": dt,
+            "fieldname": "created_at",
+            "label": "Created At",
+            "fieldtype": "Datetime",
+            "default": "Now",
+            "insert_after": "zakat_record"
+        }).insert(ignore_permissions=True)
+        print("✔ Added Cart Item.created_at")
+
+
+# -------------------------------------------------------------
+# 5) Payment Transaction: ensure default status exists
+# -------------------------------------------------------------
+def fix_payment_transaction_doctype():
+    dt = "Payment Transaction"
+    meta = frappe.get_meta(dt)
+
+    field = meta.get_field("status")
+    correct_options = "Pending\nSuccess\nFailed\nRefunded"
+
+    if field and field.options != correct_options:
+        frappe.db.set_value("DocField", field.name, "options", correct_options)
+        print("✔ Updated Payment Transaction.status options")
+
+
+# -------------------------------------------------------------
+# 6) Receipt: make receipt_number read_only
+# -------------------------------------------------------------
+def fix_receipt_doctype():
+    dt = "Receipt"
+    meta = frappe.get_meta(dt)
+
+    field = meta.get_field("receipt_number")
+    if field and not field.read_only:
+        frappe.db.set_value("DocField", field.name, "read_only", 1)
+        print("✔ Set Receipt.receipt_number as read_only")
+
+----------
+zakatpro_app/guard/nisab_guard.py
+
+
+import frappe
+from frappe.utils import now, add_to_date
+
+def prevent_manual_change(doc, method=None):
+    # استخدام doc.get_doc_before_save() لجلب البيانات قبل التعديل بدقة
+    old_doc = doc.get_doc_before_save()
+    if old_doc:
+        old_val = float(old_doc.threshold or 0)
+        new_val = float(doc.threshold or 0)
+        
+        if old_val != new_val:
+            log_to_history(doc.name, "Nisab", old_val, new_val)
+
+def log_price_change(doc, method=None):
+    # مقارنة السعر (value) قبل الحفظ وبعد التعديل
+    old_doc = doc.get_doc_before_save()
+    if old_doc:
+        old_val = float(old_doc.value or 0)
+        new_val = float(doc.value or 0)
+        
+        if old_val != new_val:
+            log_to_history(f"{doc.asset_type} ({doc.name})", "Price", old_val, new_val)
+
+def log_to_history(zakat_type, change_type, old_val, new_val):
+    # منع التكرار: التأكد أننا لم نضف سجلاً مطاباً في آخر 5 ثوانٍ
+    last_record_time = add_to_date(now(), seconds=-5)
+    
+    exists = frappe.db.exists("ZakatNisabHistory", {
+        "zakat_type": zakat_type,
+        "change_type": change_type,
+        "creation": [">", last_record_time],
+        "old_value": old_val,
+        "new_value": new_val
+    })
+    
+    if not exists:
+        new_log = frappe.new_doc("ZakatNisabHistory")
+        new_log.zakat_type = zakat_type
+        new_log.change_type = change_type
+        new_log.old_value = old_val
+        new_log.new_value = new_val
+        new_log.changed_by = frappe.session.user
+        new_log.changed_at = now()
+        new_log.insert(ignore_permissions=True)
+
+
+----------------------------
+zakatpro_app/fixtures/zakat_type.json
+[
+ {
+  "asset_type": "gold",
+  "calculation_mode": "weight_based",
+  "code": "GOLD",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[\r\n  {\"name\": \"weight\", \"label\": \"الوزن (جرام)\", \"type\": \"float\", \"reqd\": 1}\r\n]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.966773",
+  "name": "GOLD",
+  "threshold": 85.0,
+  "title": "ذهب",
+  "unit": "Gram",
+  "zakat_rate": 0.025
+ },
+ {
+  "asset_type": "silver",
+  "calculation_mode": "weight_based",
+  "code": "SILVER",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"weight\", \"label\": \"الوزن (جرام)\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.969865",
+  "name": "SILVER",
+  "threshold": 595.0,
+  "title": "زكاة الفضة",
+  "unit": "Gram",
+  "zakat_rate": 0.025
+ },
+ {
+  "asset_type": "cash",
+  "calculation_mode": "fixed_rate",
+  "code": "CASH",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"amount\", \"label\": \"المبلغ الإجمالي\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.963845",
+  "name": "CASH",
+  "threshold": 0.0,
+  "title": "زكاة المال والمدخرات",
+  "unit": "Currency",
+  "zakat_rate": 0.025
+ },
+ {
+  "asset_type": "trade",
+  "calculation_mode": "fixed_rate",
+  "code": "TRADE",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"amount\", \"label\": \"قيمة البضاعة\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.959779",
+  "name": "TRADE",
+  "threshold": 0.0,
+  "title": "عروض التجارة",
+  "unit": "Currency",
+  "zakat_rate": 0.025
+ },
+ {
+  "asset_type": "stock",
+  "calculation_mode": "fixed_rate",
+  "code": "STOCK",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"amount\", \"label\": \"القيمة السوقية للأسهم\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.956694",
+  "name": "STOCK",
+  "threshold": 0.0,
+  "title": "زكاة الأسهم",
+  "unit": "Currency",
+  "zakat_rate": 0.025
+ },
+ {
+  "asset_type": "crops",
+  "calculation_mode": "weight_based",
+  "code": "CROPS_RAIN",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"weight\", \"label\": \"وزن المحصول (كيلو)\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.950327",
+  "name": "CROPS_RAIN",
+  "threshold": 653.0,
+  "title": "زروع وثمار (سقيا مطر)",
+  "unit": "Kg",
+  "zakat_rate": 0.1
+ },
+ {
+  "asset_type": "crops",
+  "calculation_mode": "weight_based",
+  "code": "CROPS_MACHINE",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"weight\", \"label\": \"وزن المحصول (كيلو)\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.953473",
+  "name": "CROPS_MACHINE",
+  "threshold": 653.0,
+  "title": "زروع وثمار (سقيا آلة/تكلفة)",
+  "unit": "Kg",
+  "zakat_rate": 0.05
+ },
+ {
+  "asset_type": "honey",
+  "calculation_mode": "weight_based",
+  "code": "HONEY",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"weight\", \"label\": \"وزن العسل (كيلو)\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.938345",
+  "name": "HONEY",
+  "threshold": 70.0,
+  "title": "زكاة العسل",
+  "unit": "Kg",
+  "zakat_rate": 0.05
+ },
+ {
+  "asset_type": "fitr",
+  "calculation_mode": "count_based",
+  "code": "FITR",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"count\", \"label\": \"عدد الأفراد\", \"type\": \"Int\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.934013",
+  "name": "FITR",
+  "threshold": 0.0,
+  "title": "زكاة الفطر",
+  "unit": "Person",
+  "zakat_rate": 1.0
+ },
+ {
+  "asset_type": "minerals",
+  "calculation_mode": "fixed_rate",
+  "code": "MINERALS",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"amount\", \"label\": \"قيمة المعادن المستخرجة\", \"type\": \"Float\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.930346",
+  "name": "MINERALS",
+  "threshold": 0.0,
+  "title": "المعادن والركاز",
+  "unit": "Currency",
+  "zakat_rate": 0.2
+ },
+ {
+  "asset_type": "livestock",
+  "calculation_mode": "livestock_table",
+  "code": "CAMEL",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"count\", \"label\": \"عدد الإبل\", \"type\": \"Int\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.926819",
+  "name": "CAMEL",
+  "threshold": 5.0,
+  "title": "زكاة الإبل",
+  "unit": "Head",
+  "zakat_rate": 0.0
+ },
+ {
+  "asset_type": "livestock",
+  "calculation_mode": "livestock_table",
+  "code": "COW",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"count\", \"label\": \"عدد البقر\", \"type\": \"Int\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.922794",
+  "name": "COW",
+  "threshold": 30.0,
+  "title": "زكاة البقر",
+  "unit": "Head",
+  "zakat_rate": 0.0
+ },
+ {
+  "asset_type": "livestock",
+  "calculation_mode": "livestock_table",
+  "code": "SHEEP",
+  "created_by": null,
+  "description": null,
+  "docstatus": 0,
+  "doctype": "Zakat Type",
+  "initial_price": 0.0,
+  "input_schema": "[{\"name\": \"count\", \"label\": \"عدد الغنم\", \"type\": \"Int\", \"reqd\": 1}]",
+  "is_active": 1,
+  "modified": "2025-12-31 02:08:08.709542",
+  "name": "SHEEP",
+  "threshold": 40.0,
+  "title": "زكاة الغنم",
+  "unit": "Head",
+  "zakat_rate": 0.0
+ }
+]
+
+-------------------------
+zakatpro_app/fixtures/price_source.json
+[
+ {
+  "asset_type": "gold",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:45.968266",
+  "name": "PRC-gold-00021",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 40000.0
+ },
+ {
+  "asset_type": "silver",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.201154",
+  "name": "PRC-silver-00022",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 400.0
+ },
+ {
+  "asset_type": "fitr",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.204087",
+  "name": "PRC-fitr-00023",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 1500.0
+ },
+ {
+  "asset_type": "crops",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.206277",
+  "name": "PRC-crops-00024",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 600.0
+ },
+ {
+  "asset_type": "honey",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.208412",
+  "name": "PRC-honey-00025",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 8000.0
+ },
+ {
+  "asset_type": "sheep",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.210518",
+  "name": "PRC-sheep-00026",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 80000.0
+ },
+ {
+  "asset_type": "cow_tabi",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.212649",
+  "name": "PRC-cow_tabi-00027",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 300000.0
+ },
+ {
+  "asset_type": "cow_musinnah",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.215027",
+  "name": "PRC-cow_musinnah-00028",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 450000.0
+ },
+ {
+  "asset_type": "camel_bint_makhad",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.217220",
+  "name": "PRC-camel_bint_makhad-00029",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 900000.0
+ },
+ {
+  "asset_type": "camel_bint_labun",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.219514",
+  "name": "PRC-camel_bint_labun-00030",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 1200000.0
+ },
+ {
+  "asset_type": "camel_hiqqah",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.221689",
+  "name": "PRC-camel_hiqqah-00031",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 1600000.0
+ },
+ {
+  "asset_type": "camel_jadhah",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:17:46.223952",
+  "name": "PRC-camel_jadhah-00032",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 2000000.0
+ },
+ {
+  "asset_type": "minerals",
+  "created_at": null,
+  "currency": "YER",
+  "docstatus": 0,
+  "doctype": "Price Source",
+  "effective_date": "2025-12-31",
+  "modified": "2025-12-31 02:20:52.409786",
+  "name": "PRC-minerals-00033",
+  "provider": "Manual Setup (Yemen) - Replace",
+  "value": 1.0
+ }
+]
+---------
+
+
+
+

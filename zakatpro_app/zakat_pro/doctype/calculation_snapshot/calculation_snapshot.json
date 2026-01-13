@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "CALC-.########",
  "creation": "2025-12-12 20:44:32.815982",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -43,10 +44,11 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-25 20:59:15.861734",
+ "modified": "2026-01-03 16:07:09.042319",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Calculation Snapshot",
+ "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
   {

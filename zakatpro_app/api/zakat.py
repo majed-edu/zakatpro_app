@@ -2,420 +2,118 @@
 
 
 
-# import frappe
-# import json
-# from frappe.utils import now, today, flt
-
-# # تأكد أن هذه الملفات موجودة عندك بنفس المسار
-# from .utils import resp_error, resp_success
-# from .auth_utils import require_api_key
-
-# # ------------------------------------------------------------------
-# # 1. Helpers
-# # ------------------------------------------------------------------
-
-# def get_default_currency():
-#     return frappe.db.get_default("currency") or "YER"
-
-# def get_latest_price(asset_type):
-#     # النقد والأسهم والتجارة لا يحتاجون لسعر تحويل (العملة هي الأساس)
-#     if not asset_type or asset_type in ['cash', 'trade', 'stock']:
-#         return 1.0, get_default_currency()
-
-#     record = frappe.get_all(
-#         "Price Source",
-#         filters={"asset_type": asset_type},
-#         fields=["value", "currency"],
-#         order_by="effective_date desc, creation desc",
-#         limit_page_length=1
-#     )
-    
-#     if not record:
-#         return None, None
-        
-#     price = flt(record[0].get("value") or 0)
-#     currency = record[0].get("currency") or get_default_currency()
-#     return price, currency
-
-# # ------------------------------------------------------------------
-# # 2. Zakat Calculator Engine
-# # ------------------------------------------------------------------
-
-# @frappe.whitelist()
-# @require_api_key
-# def calculate(type=None, payload=None, **kwargs):
-#     try:
-#         # A. Authentication & Input Parsing
-#         user = getattr(frappe.local, "request_user", None)
-#         if not user:
-#             if frappe.session.user != 'Guest':
-#                 user = frappe.session.user
-#             else:
-#                 return resp_error("Unauthorized", 401)
-
-#         if isinstance(payload, str):
-#             try:
-#                 payload = json.loads(payload)
-#             except:
-#                 return resp_error("Invalid JSON payload", 422)
-        
-#         payload = payload or {}
-#         code = (type or payload.get("type") or "").strip()
-
-#         if not code:
-#             return resp_error("Zakat type code is required", 422)
-
-#         # B. Get Rules form DB
-#         zakat_type_doc = frappe.db.get_value("Zakat Type", 
-#             {"code": code}, 
-#             ["name", "title", "asset_type", "calculation_mode", "threshold", "zakat_rate"], 
-#             as_dict=True
-#         )
-
-#         if not zakat_type_doc:
-#             return resp_error(f"Zakat Type '{code}' not found", 404)
-
-#         # C. Get Market Price
-#         price, currency = get_latest_price(zakat_type_doc.asset_type)
-        
-#         if price is None:
-#              if zakat_type_doc.asset_type in ['minerals']:
-#                  price = 1.0
-#                  currency = get_default_currency()
-#              else:
-#                  return resp_error(f"Price source missing for asset: {zakat_type_doc.asset_type}", 422)
-
-#         # D. The Calculation Logic
-#         mode = zakat_type_doc.calculation_mode
-#         # هذا هو الرقم الذي وضعته أنت في الواجهة (Zakat Type)
-#         db_threshold = flt(zakat_type_doc.threshold or 0)  
-#         rate = flt(zakat_type_doc.zakat_rate or 0)
-        
-#         zakat_amount = 0.0
-#         nisab_value = 0.0
-#         total_value = 0.0
-        
-#         # === 1. Weight Based (للذهب والفضة والزروع) ===
-#         if mode == 'weight_based':
-#             weight = flt(payload.get("weight", 0))
-#             if weight < 0: return resp_error("Weight cannot be negative", 422)
-
-#             total_value = weight * price 
-            
-#             # هنا النصاب هو (الوزن المحدد في الواجهة * السعر الحالي)
-#             # مثال: وضعت 85 في الواجهة، سيضربها في سعر الذهب اليوم
-#             nisab_value = db_threshold * price 
-            
-#             if db_threshold == 0 or weight >= db_threshold:
-#                 zakat_amount = total_value * rate
-
-#         # === 2. Amount Based (للمال، التجارة، الأسهم) ===
-#         elif mode == 'amount_based' or mode == 'fixed_rate':
-#             amount = flt(payload.get("amount", 0))
-#             if amount < 0: return resp_error("Amount cannot be negative", 422)
-            
-#             total_value = amount * price # السعر 1
-            
-#             # 🔥 التغيير الجوهري هنا 🔥
-#             # 1. هل وضعت مبلغاً محدداً في خانة النصاب في (Zakat Type)؟
-#             if db_threshold > 0:
-#                 # نعم: اعتمد الرقم كما هو (مثلاً 1,000,000 ريال)
-#                 nisab_value = db_threshold
-            
-#             # 2. لا (الخانة صفر): قم بالحساب التلقائي بناءً على الذهب
-#             elif zakat_type_doc.asset_type in ['cash', 'trade', 'stock']:
-#                 gold_price, _ = get_latest_price('gold')
-#                 if gold_price:
-#                     nisab_value = 85.0 * gold_price # نصاب الذهب الافتراضي
-#                 else:
-#                     nisab_value = 0 
-#             else:
-#                 # حالة احتياطية للمعادن وغيرها
-#                 nisab_value = db_threshold * price 
-
-#             # التحقق من النصاب
-#             if total_value >= nisab_value:
-#                 zakat_amount = total_value * rate
-
-#         # === 3. Count Based (الفطر) ===
-#         elif mode == 'count_based':
-#             count = flt(payload.get("count", 0)) 
-#             total_value = count * price 
-#             nisab_value = 0 
-#             zakat_amount = total_value
-
-#         # === 4. Livestock (الأنعام) ===
-#         elif mode == 'livestock_table':
-#             count = int(payload.get("count", 0))
-#             total_value = count
-            
-#             # نعتمد النصاب الموجود في الواجهة (مثلاً 40)
-#             if zakat_type_doc.asset_type in ['livestock', 'sheep'] and count >= 40:
-#                   if count >= db_threshold:
-#                       heads_due = 1 
-#                       if count >= 121: heads_due = 3
-#                       elif count >= 201: heads_due = 4
-#                       elif count >= 40: heads_due = 1
-                      
-#                       zakat_amount = heads_due * price
-#             else:
-#                 zakat_amount = 0
-            
-#         else:
-#             return resp_error(f"Calculation mode '{mode}' is not implemented yet", 501)
-
-
-#         # E. Create Records
-#         snapshot_payload = {
-#             "type": code,
-#             "inputs": payload,
-#             "price_used": price,
-#             "threshold_used": db_threshold,
-#             "nisab_value": nisab_value, # القيمة النهائية التي تم اعتمادها
-#             "total_value": total_value,
-#             "mode": mode
-#         }
-
-#         snapshot = frappe.get_doc({
-#             "doctype": "Calculation Snapshot",
-#             "user": user,
-#             "source": "api",
-#             "snapshot_data": json.dumps(snapshot_payload),
-#             "zakat_type": zakat_type_doc.name,
-#             "created_at": now(),
-#         })
-#         snapshot.insert(ignore_permissions=True)
-
-#         final_amount = round(zakat_amount, 2)
-        
-#         zakat_record = frappe.get_doc({
-#             "doctype": "Zakat Record",
-#             "user": user,
-#             "calculation_snapshot": snapshot.name,
-#             "zakat_type": zakat_type_doc.name,
-#             "nisab": nisab_value,
-#             "zakat_amount": final_amount,
-#             "currency": currency,
-#             "amount_paid": 0,
-#             "status": "Open",
-#             "notes": f"Mode: {mode} | Threshold Source: {'Manual DB' if db_threshold > 0 else 'Auto Gold'}",
-#             "valuation_date": today(),
-#             "order_number": f"ZAKAT-{frappe.generate_hash(length=10).upper()}",
-#         })
-#         zakat_record.insert(ignore_permissions=True)
-
-#         frappe.db.commit()
-
-#         # F. Response
-#      # F. Response
-#         return resp_success({
-#             "snapshot_id": snapshot.name,
-#             "zakat_record_id": zakat_record.name,
-#             "order_number": zakat_record.order_number,
-#             "zakat_type": code,
-            
-#             # ✅ التعديلات هنا لتتوافق مع Flutter Entity
-#             "zakat_amount": final_amount,          # المبلغ الواجب دفعه
-#             "total_value": total_value,            # إجمالي الثروة (totalAssets في فلاتر)
-#             "nisab_value": nisab_value,            # حد النصاب (nisabThreshold في فلاتر)
-            
-#             "currency": currency,
-#             "status": zakat_record.status,
-#             "is_nisab_met": (total_value >= nisab_value), # معلومة إضافية مفيدة
-#             "message": "تم الحساب بنجاح"
-#         })
-
-#     except Exception as e:
-#         frappe.log_error(frappe.get_traceback(), "Zakat Calculator Error")
-#         return resp_error(f"Internal server error: {str(e)}", 500)
-
-
-
-
-
 
 
 
 
 
 import frappe
+from frappe import _
+from frappe.utils import flt, now, cstr
 import json
-from frappe.utils import now, today, flt
 
-# تأكد أن هذه الملفات موجودة عندك بنفس المسار
-from .utils import resp_error, resp_success
-from .auth_utils import require_api_key
+# دالة مساعدة للردود (Standard Response Helpers)
+def resp_success(data):
+    return {"status": "success", "data": data}
+
+def resp_error(msg, code):
+    frappe.response['http_status_code'] = code
+    return {"status": "error", "message": msg}
 
 # ------------------------------------------------------------------
-# 1. Helpers
+# 1. دوال مساعدة ومنطق الأنعام (Helpers & Logic)
 # ------------------------------------------------------------------
 
 def get_default_currency():
     return frappe.db.get_default("currency") or "YER"
 
 def get_latest_price(asset_type):
-    # النقد والأسهم والتجارة لا يحتاجون لسعر تحويل (العملة هي الأساس)
+    # النقد والأسهم والتجارة لا يحتاجون لسعر تحويل من جدول الأسعار
     if not asset_type or asset_type in ['cash', 'trade', 'stock']:
         return 1.0, get_default_currency()
 
-    record = frappe.get_all(
-        "Price Source",
-        filters={"asset_type": asset_type},
-        fields=["value", "currency"],
-        order_by="effective_date desc, creation desc",
-        limit_page_length=1
-    )
+    try:
+        # ignore_permissions=True ضروري جداً هنا ليتمكن الزائر من جلب السعر
+        record = frappe.get_all(
+            "Price Source",
+            filters={"asset_type": asset_type},
+            fields=["value", "currency"],
+            order_by="effective_date desc, creation desc",
+            limit_page_length=1,
+            ignore_permissions=True
+        )
 
-    if not record:
-        return None, None
+        if not record:
+            return None, None
 
-    price = flt(record[0].get("value") or 0)
-    currency = record[0].get("currency") or get_default_currency()
-    return price, currency
+        price = flt(record[0].get("value") or 0)
+        currency = record[0].get("currency") or get_default_currency()
+        return price, currency
+    except Exception:
+        return 0.0, get_default_currency()
 
-
-# ------------------------------------------------------------------
-# 1.1 Livestock tables helpers (Yemen law table)
-# ------------------------------------------------------------------
+# --- منطق الأنعام (Yemen Law Tables) ---
 
 def _sheep_due(count: int):
-    """
-    الغنم:
-    40-120: 1
-    121-200: 2
-    201-399: 3
-    400-499: 4
-    500-599: 5
-    وبعد 400: في كل 100 شاه
-    """
-    if count < 40:
-        return 0, "لا زكاة فيما دون الأربعين"
-
-    if 40 <= count <= 120:
-        return 1, "شاه واحدة"
-    if 121 <= count <= 200:
-        return 2, "شاتان"
-    if 201 <= count <= 399:
-        return 3, "ثلاث شياه"
-
-    # 400 فأكثر: في كل 100 شاه
+    if count < 40: return 0, "لا زكاة فيما دون الأربعين"
+    if 40 <= count <= 120: return 1, "شاه واحدة"
+    if 121 <= count <= 200: return 2, "شاتان"
+    if 201 <= count <= 399: return 3, "ثلاث شياه"
     due = count // 100
     return due, f"{due} شاة (في كل 100 شاة واحدة)"
 
-
 def _camel_due(count: int):
-    """
-    الإبل:
-    5-9: شاه
-    10-14: شاتان
-    15-19: ثلاث شياه
-    20-24: أربع شياه
-    25-35: بنت مخاض
-    36-45: بنت لبون
-    46-60: حقه
-    61-75: جذعه
-    76-90: بنتا لبون
-    91-120: حقتان
-    >120: في كل 50 حقه وفي كل 40 بنت لبون، ولا زكاة عما بين الفريضتين
-    """
-    if count < 5:
-        return 0, "لا زكاة فيما دون الخمس"
+    if count < 5: return 0, "لا زكاة فيما دون الخمس"
+    if 5 <= count <= 9: return 1, "شاه واحدة"
+    if 10 <= count <= 14: return 2, "شاتان"
+    if 15 <= count <= 19: return 3, "ثلاث شياه"
+    if 20 <= count <= 24: return 4, "أربع شياه"
+    if 25 <= count <= 35: return 1, "بنت مخاض"
+    if 36 <= count <= 45: return 1, "بنت لبون"
+    if 46 <= count <= 60: return 1, "حِقّة"
+    if 61 <= count <= 75: return 1, "جذعة"
+    if 76 <= count <= 90: return 2, "بنتا لبون"
+    if 91 <= count <= 120: return 2, "حقتان"
 
-    if 5 <= count <= 9:
-        return 1, "شاه واحدة (جذع من الضأن أو ثني من المعز)"
-    if 10 <= count <= 14:
-        return 2, "شاتان (جذع/ثني)"
-    if 15 <= count <= 19:
-        return 3, "ثلاث شياه (جذع/ثني)"
-    if 20 <= count <= 24:
-        return 4, "أربع شياه (جذع/ثني)"
-    if 25 <= count <= 35:
-        return 1, "بنت مخاض (ذات حول)"
-    if 36 <= count <= 45:
-        return 1, "بنت لبون (ذات حولين)"
-    if 46 <= count <= 60:
-        return 1, "حِقّة (ذات ثلاث أحوال)"
-    if 61 <= count <= 75:
-        return 1, "جذعة (ذات أربعة أحوال)"
-    if 76 <= count <= 90:
-        return 2, "بنتا لبون (كل واحدة ذات حولين)"
-    if 91 <= count <= 120:
-        return 2, "حقتان (كل واحدة ذات ثلاثة أحوال)"
-
-    # ما زاد على 120: choose combination of 50 (حقه) and 40 (بنت لبون)
-    best = None  # (total_units, h, b, covered, remainder)
-    for h in range(0, (count // 50) + 1):         # h = عدد الحِقّات (50)
-        for b in range(0, (count // 40) + 1):     # b = عدد بنات اللبون (40)
+    # خوارزمية ما بعد 120
+    best = None 
+    for h in range(0, (count // 50) + 1):
+        for b in range(0, (count // 40) + 1):
             covered = (50 * h) + (40 * b)
-            if covered == 0:
-                continue
+            if covered == 0: continue
             if covered <= count:
                 remainder = count - covered
-                # حتى يطابق قاعدة "لا زكاة بين الفريضتين": الباقي أقل من 40
                 if remainder < 40:
                     units = h + b
                     cand = (units, h, b, covered, remainder)
                     if best is None or cand < best:
                         best = cand
-
     if not best:
-        # fallback احتياطي (نادر)
         h = count // 50
-        covered = 50 * h
-        remainder = count - covered
-        return h, f"{h} حِقّة (تقريباً) | المتبقي {remainder}"
-
+        return h, f"{h} حِقّة (تقريباً)"
+    
     units, h, b, covered, remainder = best
     parts = []
-    if h:
-        parts.append(f"{h} حِقّة")
-    if b:
-        parts.append(f"{b} بنت لبون")
-    return units, " + ".join(parts) + f" (غطت {covered} والمتبقي {remainder} لا زكاة فيه)"
-
+    if h: parts.append(f"{h} حِقّة")
+    if b: parts.append(f"{b} بنت لبون")
+    return units, " + ".join(parts) + f" (المتبقي {remainder})"
 
 def _cow_due(count: int):
-    """
-    البقر حسب جدولك + قاعدة عامة بعد 120:
-    30-39: تبيع
-    40-59: مسنة
-    60-69: تبيعان
-    70-79: مسنة + تبيع
-    80-89: مسنتان
-    90-99: ثلاثة أتبعة
-    100-199: مسنة + تبيعين
-    120+: ثلاث مسنات أو أربعة أتبعة
-    والقاعدة العامة (فقهياً): في كل 30 تبيع، وفي كل 40 مسنة.
-    """
-    if count < 30:
-        return 0, "لا زكاة فيما دون الثلاثين"
+    if count < 30: return 0, "لا زكاة فيما دون الثلاثين"
+    if 30 <= count <= 39: return 1, "تبيع"
+    if 40 <= count <= 59: return 1, "مسنة"
+    if 60 <= count <= 69: return 2, "تبيعان"
+    if 70 <= count <= 79: return 2, "مسنة + تبيع"
+    if 80 <= count <= 89: return 2, "مسنتان"
+    if 90 <= count <= 99: return 3, "ثلاثة أتبعة"
+    if 100 <= count <= 119: return 3, "مسنة + تبيعين"
+    if count == 120: return 3, "ثلاث مسنات"
 
-    if 30 <= count <= 39:
-        return 1, "تبيع (ذو حول)"
-    if 40 <= count <= 59:
-        return 1, "مسنة (ذات حولين)"
-    if 60 <= count <= 69:
-        return 2, "تبيعان (لكل واحد حول)"
-    if 70 <= count <= 79:
-        return 2, "مسنة + تبيع"
-    if 80 <= count <= 89:
-        return 2, "مسنتان"
-    if 90 <= count <= 99:
-        return 3, "ثلاثة أتبعة"
-    if 100 <= count <= 119:
-        return 3, "مسنة + تبيعين"
-    if count == 120:
-        # بحسب النص: ثلاث مسنات أو أربعة أتبعة (نختار أقل عدد وحدات للتجربة = 3)
-        return 3, "ثلاث مسنات (أو أربعة أتبعة)"
-
-    # بعد 120: نطبّق القاعدة العامة: كل 30 تبيع، كل 40 مسنة
-    # نختار تركيب يجعل المتبقي < 30 لتطبيق "لا زكاة بين الفريضتين"
-    best = None  # (units, musinnah, tabi, covered, remainder)
+    best = None
     for musinnah in range(0, (count // 40) + 1):
         for tabi in range(0, (count // 30) + 1):
             covered = (40 * musinnah) + (30 * tabi)
-            if covered == 0:
-                continue
+            if covered == 0: continue
             if covered <= count:
                 remainder = count - covered
                 if remainder < 30:
@@ -423,222 +121,485 @@ def _cow_due(count: int):
                     cand = (units, musinnah, tabi, covered, remainder)
                     if best is None or cand < best:
                         best = cand
-
     if not best:
-        # fallback احتياطي
-        musinnah = count // 40
-        covered = 40 * musinnah
-        remainder = count - covered
-        return musinnah, f"{musinnah} مسنة (تقريباً) | المتبقي {remainder}"
+        m = count // 40
+        return m, f"{m} مسنة (تقريباً)"
 
     units, musinnah, tabi, covered, remainder = best
     parts = []
-    if musinnah:
-        parts.append(f"{musinnah} مسنة")
-    if tabi:
-        parts.append(f"{tabi} تبيع")
-    return units, " + ".join(parts) + f" (غطت {covered} والمتبقي {remainder} لا زكاة فيه)"
-
+    if musinnah: parts.append(f"{musinnah} مسنة")
+    if tabi: parts.append(f"{tabi} تبيع")
+    return units, " + ".join(parts) + f" (المتبقي {remainder})"
 
 def _livestock_due_by_code(code: str, count: int):
     c = (code or "").upper().strip()
-    if c == "SHEEP":
-        return _sheep_due(count)
-    if c == "CAMEL":
-        return _camel_due(count)
-    if c == "COW":
-        return _cow_due(count)
+    if c == "SHEEP": return _sheep_due(count)
+    if c == "CAMEL": return _camel_due(count)
+    if c == "COW": return _cow_due(count)
     return 0, "نوع الأنعام غير مدعوم"
 
 
 # ------------------------------------------------------------------
-# 2. Zakat Calculator Engine
+# 2. واجهات جلب أنواع الزكاة (Display APIs)
 # ------------------------------------------------------------------
 
-@frappe.whitelist()
-@require_api_key
+@frappe.whitelist(allow_guest=True)
+def zakat_types_list(active_only=True, **kwargs):
+    """
+    جلب قائمة أنواع الزكاة لملء القائمة المنسدلة في التطبيق
+    """
+    try:
+        if isinstance(active_only, str):
+            active_only = active_only.lower() in ("1", "true", "yes")
+
+        filters = {}
+        if active_only:
+            # تأكد من اسم الحقل في الدوكتياب (هل هو is_active أم disabled؟)
+            # سنفترض is_active=1 كما هو شائع، أو disabled=0
+            # للكود المرسل سابقاً استخدمت is_active
+            filters["is_active"] = 1 
+
+        # === هام جداً للزوار ===
+        types = frappe.get_all(
+            "Zakat Type",
+            filters=filters,
+            fields=["code", "title", "description", "is_active", "input_schema", "asset_type"],
+            order_by="idx asc, title asc",
+            ignore_permissions=True  # يسمح للزوار بالقراءة
+        )
+
+        for t in types:
+            try:
+                t["input_schema"] = json.loads(t["input_schema"] or "[]")
+            except Exception:
+                t["input_schema"] = []
+
+        return resp_success({"types": types})
+
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Zakat Type List Error")
+        return resp_error("Internal server error", 500)
+
+
+@frappe.whitelist(allow_guest=True)
+def zakat_type_get(code=None, **kwargs):
+    """
+    جلب تفاصيل نوع واحد
+    """
+    try:
+        code = (code or "").strip()
+        if not code:
+            return resp_error("code required", 422)
+
+        records = frappe.get_all(
+            "Zakat Type",
+            filters={"code": code},
+            fields=["code", "title", "description", "is_active", "input_schema", "asset_type"],
+            limit_page_length=1,
+            ignore_permissions=True # يسمح للزوار بالقراءة
+        )
+
+        if not records:
+            return resp_error(f"Zakat Type '{code}' not found", 404)
+
+        doc = records[0]
+
+        try:
+            schema = json.loads(doc.input_schema or "[]")
+        except Exception:
+            schema = []
+
+        return resp_success({
+            "code": doc.code,
+            "title": doc.title,
+            "description": doc.description,
+            "is_active": doc.is_active,
+            "input_schema": schema,
+        })
+
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Zakat Type Get Error")
+        return resp_error("Internal server error", 500)
+
+
+# ------------------------------------------------------------------
+# 3. محرك الحساب (Calculation API)
+# ------------------------------------------------------------------
+
+# ==================================================================
+# 4. محرك الحساب (Calculation Engine)
+# ==================================================================
+
+@frappe.whitelist(allow_guest=True)
+# تم إزالة rate_limit لأنه سبب المشاكل السابقة
 def calculate(type=None, payload=None, **kwargs):
     try:
-        # A. Authentication & Input Parsing
-        user = getattr(frappe.local, "request_user", None)
-        if not user:
-            if frappe.session.user != 'Guest':
-                user = frappe.session.user
-            else:
-                return resp_error("Unauthorized", 401)
+        # A. تجهيز البيانات
+        work_data = {}
+        if payload:
+            if isinstance(payload, str):
+                try: work_data = json.loads(payload)
+                except: pass
+            elif isinstance(payload, dict):
+                work_data = payload.copy()
+            elif isinstance(payload, list) and len(payload) > 0:
+                work_data = payload[0]
+        
+        if kwargs:
+            for k, v in kwargs.items():
+                if k not in ['cmd', 'method', 'ignore_permissions']:
+                    work_data[k] = v
 
-        if isinstance(payload, str):
-            try:
-                payload = json.loads(payload)
-            except:
-                return resp_error("Invalid JSON payload", 422)
+        raw_code = (type or work_data.get("type") or work_data.get("zakat_type") or "")
+        code = frappe.scrub(cstr(raw_code).strip())
 
-        payload = payload or {}
-        code = (type or payload.get("type") or "").strip()
-
+        # B. إذا لم يرسل الكود، نعيد القائمة
         if not code:
-            return resp_error("Zakat type code is required", 422)
+            return zakat_types_list()
 
-        # B. Get Rules form DB
+        # C. جلب نوع الزكاة
         zakat_type_doc = frappe.db.get_value(
-            "Zakat Type",
-            {"code": code},
+            "Zakat Type", {"code": code},
             ["name", "title", "asset_type", "calculation_mode", "threshold", "zakat_rate"],
             as_dict=True
         )
 
         if not zakat_type_doc:
-            return resp_error(f"Zakat Type '{code}' not found", 404)
+            return resp_error(f"نوع الزكاة '{code}' غير موجود", 404)
 
-        # C. Get Market Price
-        price, currency = get_latest_price(zakat_type_doc.asset_type)
+        # D. تحديد السعر والعملة
+        agent_price = flt(work_data.get("gold_price") or work_data.get("current_price") or work_data.get("price") or 0)
+        price = 0.0
+        currency = get_default_currency() # قيمة افتراضية أولية
 
-        if price is None:
-            if zakat_type_doc.asset_type in ['minerals']:
-                price = 1.0
-                currency = get_default_currency()
-            else:
-                return resp_error(f"Price source missing for asset: {zakat_type_doc.asset_type}", 422)
+        if agent_price > 0 and zakat_type_doc.asset_type == 'gold':
+             price = agent_price
+             # نستخدم العملة المرسلة أو الافتراضية
+             currency = cstr(work_data.get("currency") or currency)
+        else:
+             p_val, p_curr = get_latest_price(zakat_type_doc.asset_type)
+             # إذا رجعت دالة السعر نتيجة، نعتمدها
+             if p_curr: currency = p_curr
+             
+             if p_val and p_val > 0:
+                 price = p_val
+             elif zakat_type_doc.asset_type in ['minerals', 'cash', 'trade', 'stock']:
+                 price = 1.0 
+             else:
+                 price = 1.0
 
-        # D. The Calculation Logic
+        # E. المعادلات
         mode = zakat_type_doc.calculation_mode
         db_threshold = flt(zakat_type_doc.threshold or 0)
         rate = flt(zakat_type_doc.zakat_rate or 0)
+        
+        val_input = flt(work_data.get("weight") or work_data.get("grams") or work_data.get("amount") or work_data.get("value") or work_data.get("count") or 0)
+        if val_input < 0: return resp_error("لا يسمح بالقيم السالبة", 422)
 
         zakat_amount = 0.0
         nisab_value = 0.0
         total_value = 0.0
+        details = ""
+        is_nisab_met = False
 
-        livestock_due_details = None  # فقط للتفاصيل في البوت (داخل snapshot_data)
-
-        # === 1. Weight Based (للذهب والفضة والزروع) ===
+        # --- 1. بالوزن ---
         if mode == 'weight_based':
-            weight = flt(payload.get("weight", 0))
-            if weight < 0:
-                return resp_error("Weight cannot be negative", 422)
-
-            total_value = weight * price
+            total_value = val_input * price
             nisab_value = db_threshold * price
-
-            if db_threshold == 0 or weight >= db_threshold:
+            if db_threshold == 0 or val_input >= db_threshold:
                 zakat_amount = total_value * rate
 
-        # === 2. Amount Based (للمال، التجارة، الأسهم) ===
-        elif mode == 'amount_based' or mode == 'fixed_rate':
-            amount = flt(payload.get("amount", 0))
-            if amount < 0:
-                return resp_error("Amount cannot be negative", 422)
-
-            total_value = amount * price  # السعر 1 في cash/trade/stock
-
+        # --- 2. بالمبلغ ---
+        elif mode in ['amount_based', 'fixed_rate']:
+            total_value = val_input * price
+            
             if db_threshold > 0:
-                nisab_value = db_threshold
-
-            elif zakat_type_doc.asset_type in ['cash', 'trade', 'stock']:
-                gold_price, _ = get_latest_price('gold')
-                if gold_price:
-                    nisab_value = 85.0 * gold_price
-                else:
-                    nisab_value = 0
-            else:
-                nisab_value = db_threshold * price
+                nisab_value = db_threshold * price # (افتراض أن النصاب مخزن كوحدة وليس كمال)
+                # إذا كان النصاب مخزن كمال مباشرة في قاعدة البيانات، احذف (* price)
+            
+            # نصاب الأموال (85 جرام ذهب) إذا لم يحدد نصاب خاص
+            if zakat_type_doc.asset_type in ['cash', 'trade', 'stock']:
+                gp, _ = get_latest_price('gold')
+                gold_p = agent_price if (agent_price > 0 and zakat_type_doc.asset_type != 'gold') else (gp or 0)
+                nisab_value = 85.0 * flt(gold_p)
+            elif db_threshold > 0 and zakat_type_doc.asset_type not in ['cash', 'trade', 'stock']:
+                 nisab_value = db_threshold * price
 
             if total_value >= nisab_value:
                 zakat_amount = total_value * rate
 
-        # === 3. Count Based (الفطر) ===
+        # --- 3. بالعدد ---
         elif mode == 'count_based':
-            count = flt(payload.get("count", 0))
-            total_value = count * price
-            nisab_value = 0
+            total_value = val_input * price
             zakat_amount = total_value
 
-        # === 4. Livestock (الأنعام) ===
+        # --- 4. الأنعام ---
         elif mode == 'livestock_table':
-            count = int(payload.get("count", 0) or 0)
-            if count < 0:
-                return resp_error("Count cannot be negative", 422)
-
-            # total_value هنا "عدد الرؤوس" للحفاظ على منطق is_nisab_met بدون تغيير في Flutter
+            count = int(val_input)
             total_value = float(count)
-            nisab_value = float(db_threshold or 0)
-
-            # لازم يكون عندنا سعر livestock في Price Source (كسعر شاة للتجربة)
-            # price هنا جاي من asset_type=livestock
-            if count < int(db_threshold or 0):
-                zakat_amount = 0.0
-                livestock_due_details = f"لم يبلغ النصاب ({count} < {int(db_threshold or 0)})"
+            nisab_value = float(db_threshold) 
+            
+            due_units, det = _livestock_due_by_code(code, count)
+            details = det
+            
+            if due_units == 0 and "لا زكاة" in det:
+                 zakat_amount = 0.0
             else:
-                due_units, details = _livestock_due_by_code(code, count)
-                livestock_due_details = details
+                 zakat_amount = float(due_units) * float(price)
 
-                # للتجربة: كل وحدة واجبة (شاه أو غيره) نحسبها بقيمة price (سعر شاة)
-                zakat_amount = float(due_units) * float(price or 0)
-
+        # النتائج النهائية
+        final_amount = round(flt(zakat_amount), 2)
+        
+        if mode == 'livestock_table':
+             is_nisab_met = (final_amount > 0)
         else:
-            return resp_error(f"Calculation mode '{mode}' is not implemented yet", 501)
+             is_nisab_met = (total_value >= nisab_value)
 
-        # E. Create Records
-        snapshot_payload = {
-            "type": code,
-            "inputs": payload,
-            "price_used": price,
-            "threshold_used": db_threshold,
-            "nisab_value": nisab_value,
+        msg = "تم الحساب بنجاح" if is_nisab_met else "لم يبلغ النصاب، لا زكاة واجبة."
+
+        # -----------------------------------------------------------------
+        # F. تجهيز الرد (بما يطابق توقعات التطبيق تماماً)
+        # -----------------------------------------------------------------
+        # التصحيح: إضافة "status" و "snapshot_id" (حتى لو فارغ)
+        response_payload = {
+            "snapshot_id": "", # قيمة افتراضية للزوار لتجنب Missing Key Error
+            "zakat_amount": final_amount,
+            "details": details,
+            "zakat_type": code,
             "total_value": total_value,
-            "mode": mode
+            "nisab_value": nisab_value,
+            "currency": currency, # ضروري جداً
+            "status": "Calculated", # <--- هذا الحقل كان مفقوداً وهو سبب الخطأ
+            "is_nisab_met": is_nisab_met,
+            "message": msg
         }
 
-        # إضافة تفاصيل الأنعام في snapshot فقط (ما يغيّر Flutter schema)
-        if livestock_due_details:
-            snapshot_payload["livestock_due_details"] = livestock_due_details
+        # G. حفظ السجل (فقط للمستخدمين المسجلين)
+        if frappe.session.user != 'Guest':
+            try:
+                # نحفظ نسخة نظيفة من البيانات
+                snapshot_details = {
+                    "amount": final_amount,
+                    "details": details,
+                    "input_source": work_data,
+                    "currency": currency,
+                    "is_nisab_met": is_nisab_met
+                }
 
-        snapshot = frappe.get_doc({
-            "doctype": "Calculation Snapshot",
-            "user": user,
-            "source": "api",
-            "snapshot_data": json.dumps(snapshot_payload, ensure_ascii=False),
-            "zakat_type": zakat_type_doc.name,
-            "created_at": now(),
-        })
-        snapshot.insert(ignore_permissions=True)
+                doc = frappe.get_doc({
+                    "doctype": "Calculation Snapshot",
+                    "user": frappe.session.user,
+                    "zakat_type": code,
+                    "snapshot_data": json.dumps(snapshot_details, ensure_ascii=False),
+                    "source": "API",
+                    "created_at": now()
+                })
+                doc.insert(ignore_permissions=True)
+                
+                # تحديث الـ ID بعد الحفظ الناجح
+                response_payload["snapshot_id"] = doc.name
+                
+            except Exception as e:
+                frappe.log_error(f"Snapshot Error: {str(e)}")
 
-        final_amount = round(float(zakat_amount or 0), 2)
-
-        zakat_record = frappe.get_doc({
-            "doctype": "Zakat Record",
-            "user": user,
-            "calculation_snapshot": snapshot.name,
-            "zakat_type": zakat_type_doc.name,
-            "nisab": nisab_value,
-            "zakat_amount": final_amount,
-            "currency": currency,
-            "amount_paid": 0,
-            "status": "Open",
-            "notes": f"Mode: {mode} | Threshold Source: {'Manual DB' if db_threshold > 0 else 'Auto Gold'}",
-            "valuation_date": today(),
-            "order_number": f"ZAKAT-{frappe.generate_hash(length=10).upper()}",
-        })
-        zakat_record.insert(ignore_permissions=True)
-
-        frappe.db.commit()
-
-        # F. Response (لا تغيّر المفاتيح لأنها مرتبطة مع Flutter)
-        return resp_success({
-            "snapshot_id": snapshot.name,
-            "zakat_record_id": zakat_record.name,
-            "order_number": zakat_record.order_number,
-            "zakat_type": code,
-            "zakat_amount": final_amount,
-            "total_value": total_value,
-            "nisab_value": nisab_value,
-
-            "currency": currency,
-            "status": zakat_record.status,
-            "is_nisab_met": (total_value >= nisab_value),
-            "message": "تم الحساب بنجاح"
-        })
+        return resp_success(response_payload)
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Zakat Calculator Error")
-        return resp_error(f"Internal server error: {str(e)}", 500)
+        return resp_error("System Error", 500)
+# @frappe.whitelist(allow_guest=True)
+# ##@require_api_key
+# def calculate(type=None, payload=None, **kwargs):
+#     try:
+#         # ---------------------------------------------------------
+#         # A. Authentication
+#         # ---------------------------------------------------------
+#         user = getattr(frappe.local, "request_user", None)
+#         if not user:
+#             if frappe.session.user != 'Guest':
+#                 user = frappe.session.user
+#             else:
+#                 return resp_error("Unauthorized", 401)
+
+#         # ---------------------------------------------------------
+#         # B. Smart Data Normalization (الطبقة الجديدة المرنة)
+#         # ---------------------------------------------------------
+#         # نستخدم الدالة المساعدة لإنشاء 'work_data' نظيفة
+#         work_data = normalize_payload(payload)
+        
+#         # دمج المتغيرات التي قد تأتي عبر الـ URL Query (kwargs)
+#         if kwargs:
+#             work_data.update(kwargs)
+
+#         # الآن البحث عن النوع (Type) أصبح سهلاً وآمناً
+#         # نبحث في 'type' أو 'zakat_type' أو حتى المتغير الممرر للدالة
+#         code = (type or work_data.get("type") or work_data.get("zakat_type") or "").strip()
+
+#         if not code:
+#             # رسالة خطأ ذكية تخبرك ماذا استلمت بالضبط لتسهيل التصحيح
+#             received_keys = list(work_data.keys())
+#             return resp_error(f"Zakat type code is required. Identified keys: {received_keys}", 422)
+
+#         # ---------------------------------------------------------
+#         # C. Get Rules form DB
+#         # ---------------------------------------------------------
+#         zakat_type_doc = frappe.db.get_value(
+#             "Zakat Type",
+#             {"code": code},
+#             ["name", "title", "asset_type", "calculation_mode", "threshold", "zakat_rate"],
+#             as_dict=True
+#         )
+
+#         if not zakat_type_doc:
+#             return resp_error(f"Zakat Type '{code}' not found", 404)
+
+#         # ---------------------------------------------------------
+#         # D. Get Market Price (Enhanced)
+#         # ---------------------------------------------------------
+#         # ميزة جديدة: نقبل السعر القادم من الوكيل الذكي إذا وجد
+#         agent_price = flt(work_data.get("gold_price") or work_data.get("current_price") or work_data.get("price") or 0)
+        
+#         price = 0.0
+#         currency = get_default_currency()
+
+#         if agent_price > 0 and zakat_type_doc.asset_type == 'gold':
+#              # إذا أرسل الوكيل سعراً للذهب، نعتمده (لأنه قد يكون حياً لحظياً)
+#              price = agent_price
+#              currency = work_data.get("currency") or get_default_currency()
+#         else:
+#              # وإلا نعتمد على قاعدة البيانات
+#              db_price, db_currency = get_latest_price(zakat_type_doc.asset_type)
+#              if db_price is not None:
+#                  price = db_price
+#                  currency = db_currency
+#              elif zakat_type_doc.asset_type in ['minerals', 'cash']: # Cash usually 1
+#                  price = 1.0
+
+#         if price == 0 and zakat_type_doc.asset_type not in ['cash', 'trade', 'stock', 'minerals']:
+#              # إذا فشلنا في العثور على سعر لأصل يحتاج تسعير (مثل الذهب/الفضة)
+#              return resp_error(f"Price source missing for asset: {zakat_type_doc.asset_type}", 422)
+
+#         # ---------------------------------------------------------
+#         # E. The Calculation Logic (Using Clean 'work_data')
+#         # ---------------------------------------------------------
+#         mode = zakat_type_doc.calculation_mode
+#         db_threshold = flt(zakat_type_doc.threshold or 0)
+#         rate = flt(zakat_type_doc.zakat_rate or 0)
+
+#         zakat_amount = 0.0
+#         nisab_value = 0.0
+#         total_value = 0.0
+#         livestock_due_details = "" 
+
+#         # === 1. Weight Based ===
+#         if mode == 'weight_based':
+#             # نبحث عن weight أو grams أو value
+#             weight = flt(work_data.get("weight") or work_data.get("grams") or work_data.get("value") or 0)
+#             if weight < 0: return resp_error("Weight cannot be negative", 422)
+            
+#             total_value = weight * price
+#             nisab_value = db_threshold * price
+#             if db_threshold == 0 or weight >= db_threshold:
+#                 zakat_amount = total_value * rate
+
+#         # === 2. Amount Based ===
+#         elif mode == 'amount_based' or mode == 'fixed_rate':
+#             amount = flt(work_data.get("amount") or work_data.get("value") or work_data.get("money") or 0)
+#             if amount < 0: return resp_error("Amount cannot be negative", 422)
+            
+#             total_value = amount * price 
+            
+#             # منطق النصاب الذكي
+#             if db_threshold > 0:
+#                 nisab_value = db_threshold # نصاب ثابت
+#             elif zakat_type_doc.asset_type in ['cash', 'trade', 'stock']:
+#                 # نصاب المال = 85 جرام ذهب
+#                 # نحاول استخدام سعر الذهب القادم من الوكيل أولاً
+#                 gp = agent_price if agent_price > 0 else get_latest_price('gold')[0]
+#                 nisab_value = 85.0 * flt(gp or 0)
+#             else:
+#                 nisab_value = db_threshold * price
+            
+#             if total_value >= nisab_value:
+#                 zakat_amount = total_value * rate
+
+#         # === 3. Count Based ===
+#         elif mode == 'count_based':
+#             count = flt(work_data.get("count") or work_data.get("number") or 0)
+#             total_value = count * price
+#             nisab_value = 0
+#             zakat_amount = total_value
+
+#         # === 4. Livestock (الأنعام) ===
+#         elif mode == 'livestock_table':
+#             # المرونة: نقبل "count" أو "number" أو "head_count"
+#             count_val = work_data.get("count") or work_data.get("number") or work_data.get("quantity") or 0
+#             count = int(flt(count_val))
+            
+#             if count < 0: return resp_error("Count cannot be negative", 422)
+#             total_value = float(count)
+#             nisab_value = float(db_threshold or 0) 
+            
+#             due_units, details = _livestock_due_by_code(code, count)
+            
+#             # التحقق من بلوغ النصاب فعلياً (إذا عادت 0 وحدة وكانت التفاصيل تقول لا زكاة)
+#             if due_units == 0 and "لا زكاة" in details:
+#                  zakat_amount = 0.0
+#                  livestock_due_details = details
+#             else:
+#                 livestock_due_details = details 
+#                 zakat_amount = float(due_units) * float(price or 0)
+
+#         else:
+#             return resp_error(f"Calculation mode '{mode}' is not implemented", 501)
+
+#         # ---------------------------------------------------------
+#         # F. Output & Snapshot
+#         # ---------------------------------------------------------
+#         final_amount = round(float(zakat_amount or 0), 2)
+        
+#         # تحديد حالة النصاب بدقة
+#         if mode == 'livestock_table':
+#              is_nisab_met = (final_amount > 0 or (count >= nisab_value and nisab_value > 0))
+#         else:
+#              is_nisab_met = (total_value >= nisab_value)
+
+#         msg = "تم الحساب بنجاح" if is_nisab_met else "لم يبلغ النصاب، لا زكاة واجبة."
+
+#         snapshot_details = {
+#             "amount": final_amount,
+#             "details": livestock_due_details,
+#             "input_source": work_data, # نحفظ البيانات المنظفة
+#             "raw_payload": payload,    # نحفظ البيانات الأصلية للمقارنة
+#             "currency": currency,
+#             "is_nisab_met": is_nisab_met,
+#             "total_value": total_value,
+#             "nisab_value": nisab_value
+#         }
+
+#         doc = frappe.get_doc({
+#             "doctype": "Calculation Snapshot",
+#             "user": user,
+#             "zakat_type": code,
+#             "snapshot_data": json.dumps(snapshot_details, ensure_ascii=False),
+#             "source": "API/Agent",
+#             "created_at": now()
+#         })
+#         doc.insert(ignore_permissions=True)
+        
+#         return resp_success({
+#             "snapshot_id": doc.name,
+#             "zakat_amount": final_amount,
+#             "details": livestock_due_details if livestock_due_details else "",
+#             "zakat_type": code,
+#             "total_value": total_value,
+#             "nisab_value": nisab_value,
+#             "currency": currency,
+#             "status": "Calculated", 
+#             "is_nisab_met": is_nisab_met,
+#             "message": msg
+#         })
+
+#     except Exception as e:
+#         frappe.log_error(frappe.get_traceback(), "Zakat Calculator Engine Error")
+#         return resp_error(f"Calculation Error: {str(e)}", 500)

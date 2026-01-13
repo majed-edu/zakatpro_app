@@ -116,12 +116,14 @@ def _validate_cart(cart):
     return total
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 @require_api_key
 def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", zakat_type=None, **kwargs):
     """
     Create (or reuse) an OPEN cart for the authenticated user, then add one item.
-    Supports saving zakat_type from input or fetching it from snapshot.
+    IMPORTANT:
+      - Do NOT reopen a non-open cart (Checked Out/Abandoned).
+      - If existing cart is not Open -> create a NEW cart.
     """
     try:
         user = _get_current_user()
@@ -136,23 +138,34 @@ def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", zakat
         curr = _ensure_currency(currency)
 
         # ---------------------------------------------------------
-        # 1. تحديد نوع الزكاة (Logic Update)
+        # 1) Resolve zakat_type (cache -> db)
         # ---------------------------------------------------------
-        # إذا لم يتم تمرير النوع، وكان لدينا Snapshot، نحاول جلبه من المصدر
+        cached_snapshot = None
+        if sid:
+            try:
+                cached_snapshot = frappe.cache().get_value(f"zakat_snap:{sid}")
+            except Exception:
+                cached_snapshot = None
+
+        if not zakat_type and cached_snapshot and isinstance(cached_snapshot, dict):
+            zakat_type = cached_snapshot.get("zakat_type")
+
         if not zakat_type and sid:
             zakat_type = frappe.db.get_value("Calculation Snapshot", sid, "zakat_type")
-        # ---------------------------------------------------------
 
-        # Reuse existing open cart if exists
+        # ---------------------------------------------------------
+        # 2) Get OPEN cart or create NEW (do NOT reopen closed)
+        # ---------------------------------------------------------
         cart_id = _get_open_cart_id(user)
+        cart = None
+
         if cart_id:
             cart = frappe.get_doc("Cart", cart_id)
-            if cart.status != "Open":
-                # إذا كانت السلة تم الدفع منها أو تم إغلاقها، نقوم بإعادة تعيين حالتها إلى Open
-                cart.status = "Open"
-                cart.save(ignore_permissions=True)
-        else:
-            # Create cart only AFTER validation success
+            # ✅ لا نعيد فتح سلة مدفوعة/مغلقة — ننشئ سلة جديدة
+            if getattr(cart, "status", None) != "Open":
+                cart = None
+
+        if not cart:
             cart_payload = {
                 "doctype": "Cart",
                 "user": user,
@@ -168,7 +181,7 @@ def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", zakat
             cart.insert(ignore_permissions=True)
 
         # ---------------------------------------------------------
-        # 2. تحضير بيانات السطر (بما في ذلك zakat_type)
+        # 3) Add item
         # ---------------------------------------------------------
         row_data = {
             "item_title": str(title).strip(),
@@ -181,9 +194,7 @@ def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", zakat
             "input_details": None,
             "base_amount": amt,
             "calculated_amount": amt,
-            
-            # ✅ حفظ نوع الزكاة هنا ليتم استخدامه لاحقاً عند الدفع
-            "zakat_type": zakat_type 
+            "zakat_type": zakat_type,  # ✅ مهم
         }
 
         if sid:
@@ -206,114 +217,26 @@ def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", zakat
                 "total_amount": total,
                 "currency": cart.currency,
                 "status": cart.status,
-                "added_zakat_type": zakat_type, # معلومة إضافية للتحقق
+                "added_zakat_type": zakat_type,
             },
             "Cart updated successfully",
         )
 
     except APIError as e:
+        frappe.db.rollback()
         return resp_error(str(e), getattr(e, "status_code", 422))
     except frappe.ValidationError as e:
+        frappe.db.rollback()
         return resp_error(str(e), 422)
     except Exception:
+        frappe.db.rollback()
         err = frappe.log_error(frappe.get_traceback(), "Cart Create Error")
         ref = getattr(err, "name", None) or str(err)
         return resp_error(f"Internal server error. Error ID: {ref}", 500)
 
-# -------------------------------------------------------------------
-# API Methods
-# -------------------------------------------------------------------
-# @frappe.whitelist()
-# @require_api_key
-# def cart_create(title=None, amount=None, snapshot_id=None, currency="YER", **kwargs):
-#     """
-#     Create (or reuse) an OPEN cart for the authenticated user, then add one item.
-#     """
-#     try:
-#         user = _get_current_user()
-#         if not user or user == "Guest":
-#             return resp_error("Unauthorized: missing or invalid API credentials", 401)
-
-#         if not title or not str(title).strip():
-#             return resp_error("title is required", 422)
-
-#         amt = _validate_amount(amount)
-#         sid = _validate_snapshot_id(snapshot_id)
-#         curr = _ensure_currency(currency)
-
-#         # Reuse existing open cart if exists
-#         cart_id = _get_open_cart_id(user)
-#         if cart_id:
-#             cart = frappe.get_doc("Cart", cart_id)
-#             if cart.status != "Open":
-#                 # إذا كانت السلة تم الدفع منها أو تم إغلاقها، نقوم بإعادة تعيين حالتها إلى Open
-#                 cart.status = "Open"  # إعادة فتح السلة
-#                 cart.save(ignore_permissions=True)  # حفظ السلة بعد تغيير الحالة
-#         else:
-#             # Create cart only AFTER validation success
-#             cart_payload = {
-#                 "doctype": "Cart",
-#                 "user": user,
-#                 "status": "Open",  # تأكد من أن السلة مفتوحة
-#                 "currency": curr,
-#             }
-#             if _has_field("Cart", "created_at"):
-#                 cart_payload["created_at"] = now()
-#             if _has_field("Cart", "updated_at"):
-#                 cart_payload["updated_at"] = now()
-
-#             cart = frappe.get_doc(cart_payload)
-#             cart.insert(ignore_permissions=True)
-
-#         # Append item row (child table)
-#         row_data = {
-#             "item_title": str(title).strip(),
-#             "amount": amt,
-#             "amount_paid": 0,
-#             "outstanding_amount": amt,
-#             "currency": curr,
-#             "saved_as_zakat": 0,
-#             "zakat_record": None,
-#             "input_details": None,
-#             "base_amount": amt,
-#             "calculated_amount": amt,
-#         }
-
-#         if sid:
-#             row_data["calculation_snapshot"] = sid
-
-#         if _has_field("Cart Item", "created_at"):
-#             row_data["created_at"] = now()
-
-#         row = cart.append("items", row_data)
-
-#         # totals + save
-#         total = _recalculate_cart_total(cart)
-#         cart.save(ignore_permissions=True)
-#         frappe.db.commit()
-
-#         return resp_success(
-#             {
-#                 "cart_id": cart.name,
-#                 "item_id": row.name,
-#                 "total_amount": total,
-#                 "currency": cart.currency,
-#                 "status": cart.status,
-#             },
-#             "Cart updated successfully",
-#         )
-
-#     except APIError as e:
-#         return resp_error(str(e), getattr(e, "status_code", 422))
-#     except frappe.ValidationError as e:
-#         return resp_error(str(e), 422)
-#     except Exception:
-#         err = frappe.log_error(frappe.get_traceback(), "Cart Create Error")
-#         ref = getattr(err, "name", None) or str(err)
-#         return resp_error(f"Internal server error. Error ID: {ref}", 500)
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 @require_api_key
 def cart_current(**kwargs):
     """Return the current OPEN cart for the authenticated user."""

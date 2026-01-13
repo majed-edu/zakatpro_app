@@ -1,47 +1,81 @@
-# import frappe
-# from .utils import resp_error, resp_success
-# from .auth_utils import require_api_key
 
+import frappe
+from frappe import _
+from frappe.utils import flt, today, now
+from typing import Dict, Any
 
-# @frappe.whitelist()
-# @require_api_key
-# def price_source_latest(asset_type="gold", **kwargs):
-#     try:
-#         record = frappe.get_all(
-#             "Price Source",
-#             filters={"asset_type": asset_type},
-#             fields=["value", "currency", "provider", "effective_date"],
-#             order_by="effective_date desc",
-#             limit_page_length=1
-#         )
+@frappe.whitelist()
+def get_zakat_metrics(**kwargs: Any) -> Dict[str, Any]:
+    """
+    API Endpoint لجلب أسعار الزكاة + القواعد الشرعية (النسب).
+    """
+    try:
+        target_currency = kwargs.get("currency", "YER")
 
-#         if not record:
-#             return resp_error("No price source found", 404)
+        # 1. جلب الأسعار كما سبق
+        prices_data = frappe.get_all(
+            "Price Source",
+            fields=["asset_type", "value", "currency", "effective_date"],
+            filters={
+                "effective_date": ["<=", today()],
+                "currency": target_currency
+            },
+            order_by="effective_date desc, creation desc"
+        )
 
-#         r = record[0]
+        latest_prices = {}
+        processed_assets = set()
 
-#         try:
-#             price_value = float(r.get("value") or 0)
-#         except (TypeError, ValueError):
-#             price_value = 0.0
+        for row in prices_data:
+            asset = row.get("asset_type")
+            if asset not in processed_assets:
+                latest_prices[asset] = {
+                    "unit_price": flt(row.get("value")),
+                    "currency": row.get("currency"),
+                    "last_updated": row.get("effective_date")
+                }
+                processed_assets.add(asset)
 
-#         return resp_success({
-#             "asset_type": asset_type,
-#             "price": price_value,
-#             "currency": r.get("currency"),
-#             "provider": r.get("provider"),
-#             "effective_date": r.get("effective_date"),
-#         })
+        # 2. حساب النصاب
+        gold_price = latest_prices.get("gold", {}).get("unit_price", 0.0)
+        silver_price = latest_prices.get("silver", {}).get("unit_price", 0.0)
+        gold_nisab = gold_price * 85.0
+        silver_nisab = silver_price * 595.0
+        
+        if gold_nisab > 0 and silver_nisab > 0:
+            cash_nisab = min(gold_nisab, silver_nisab)
+        else:
+            cash_nisab = max(gold_nisab, silver_nisab)
 
-#     except Exception:
-#         frappe.log_error(frappe.get_traceback(), "Price Source Error")
-#         return resp_error("Internal server error", 500)
+        # 3. (الإضافة الجديدة) تعريف القواعد الشرعية الثابتة
+        # نرسل هذا للمساعد الذكي ليعرف كيف يجاوب على "كم نسبة الزكاة؟"
+        zakat_rules = {
+            "gold": {"percentage": 2.5, "desc": "ربع العشر (2.5%)"},
+            "silver": {"percentage": 2.5, "desc": "ربع العشر (2.5%)"},
+            "cash": {"percentage": 2.5, "desc": "ربع العشر (2.5%)"},
+            "trade": {"percentage": 2.5, "desc": "ربع العشر (2.5%)"},
+            "stock": {"percentage": 2.5, "desc": "ربع العشر (2.5%) من القيمة السوقية أو زكاة الموجودات"},
+            "fitr": {"desc": "صاع من قوت البلد (أو قيمته نقداً كما هو موضح في السعر)"}
+        }
 
+        return {
+            "status": "success",
+            "request_meta": {
+                "currency": target_currency,
+                "timestamp": now()
+            },
+            "nisab_thresholds": {
+                "gold_85g_value": gold_nisab,
+                "silver_595g_value": silver_nisab,
+                "cash_zakat_threshold": cash_nisab,
+            },
+            "asset_prices": latest_prices,
+            "zakat_rules": zakat_rules  # <--- هذا هو المفتاح الجديد
+        }
 
-
-
-
-
+    except Exception as e:
+        frappe.log_error(frappe.get_traceback(), "Zakat Pricing API Error")
+        frappe.throw(_("Error fetching zakat data: {0}").format(str(e)))
 
 
 import frappe

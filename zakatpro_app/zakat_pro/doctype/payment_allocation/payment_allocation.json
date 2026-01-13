@@ -1,7 +1,8 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2025-11-30 21:59:45.813462",
+ "autoname": "PAYALLO-.########",
+ "creation": "2025-12-12 20:44:33.121497",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -47,10 +48,11 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-11-30 22:03:12.660897",
+ "modified": "2026-01-09 22:40:40.973055",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Payment Allocation",
+ "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
   {

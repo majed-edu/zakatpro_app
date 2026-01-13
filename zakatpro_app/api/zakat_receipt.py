@@ -1,8 +1,12 @@
+
+
+
+
 import frappe
 from typing import Optional, Dict, Any
 from datetime import datetime
 
-from frappe.utils import now
+from frappe.utils import now, fmt_money
 from frappe.utils.pdf import get_pdf
 from frappe.utils.file_manager import save_file
 from frappe.utils.data import escape_html
@@ -34,15 +38,76 @@ def _get_receipt_pdf_attach_fieldname() -> Optional[str]:
             return df.fieldname
     return None
 
+def _format_currency(value):
+    try:
+        return "{:,.2f}".format(float(value))
+    except:
+        return str(value)
+
+def _build_items_table_html(zakat_doc) -> str:
+    """
+    بناء جدول HTML للتفاصيل بناءً على ما إذا كانت الزكاة مختلطة أم مفردة
+    """
+    items = zakat_doc.get("items") or []
+    
+    # السيناريو 1: سلة مختلطة (يوجد بنود في الجدول الفرعي)
+    if items:
+        rows_html = ""
+        for item in items:
+            z_type = escape_html(str(item.zakat_type or "عام"))
+            desc = escape_html(str(item.description or item.item_name or "-"))
+            amt = _format_currency(item.amount)
+            
+            rows_html += f"""
+            <tr>
+                <td style="padding: 10px 5px; border-bottom: 1px solid #f0f0f0; color: #2d3436;">{z_type}</td>
+                <td style="padding: 10px 5px; border-bottom: 1px solid #f0f0f0; color: #636e72; font-size: 11px;">{desc}</td>
+                <td style="padding: 10px 5px; border-bottom: 1px solid #f0f0f0; text-align: left; font-weight: bold; color: #009688;">{amt}</td>
+            </tr>
+            """
+            
+        return f"""
+        <div style="margin-top: 20px;">
+            <h3 style="font-size: 12px; color: #b2bec3; margin-bottom: 8px; border-bottom: 2px solid #f1c40f; display: inline-block; padding-bottom: 2px;">تفاصيل بنود الزكاة</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                <thead>
+                    <tr style="background-color: #f9f9f9;">
+                        <th style="text-align: right; padding: 8px; color: #b2bec3; font-weight: 600; width: 25%;">النوع</th>
+                        <th style="text-align: right; padding: 8px; color: #b2bec3; font-weight: 600; width: 50%;">الوصف</th>
+                        <th style="text-align: left; padding: 8px; color: #b2bec3; font-weight: 600; width: 25%;">المبلغ (ر.ي)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows_html}
+                </tbody>
+            </table>
+        </div>
+        """
+
+    # السيناريو 2: زكاة مفردة (سجلات قديمة أو نوع واحد بدون جدول)
+    else:
+        z_type = escape_html(str(zakat_doc.get("zakat_type") or "عام"))
+        return f"""
+        <div style="margin-top: 15px;">
+            <table style="width: 100%;">
+                <tr>
+                    <td class="label-col">نوع الزكاة</td>
+                    <td class="value-col">{z_type}</td>
+                </tr>
+            </table>
+        </div>
+        """
 
 def _build_receipt_html(receipt, zakat, user: str) -> str:
     receipt_no = getattr(receipt, "receipt_number", None) or receipt.name
     order_no = getattr(zakat, "order_number", None) or ""
-    amount = getattr(receipt, "amount", None)
+    amount_val = getattr(receipt, "amount", 0)
+    amount_str = _format_currency(amount_val)
     created_at = getattr(receipt, "created_at", None) or now()
+    
+    # توليد جدول التفاصيل ديناميكياً
+    details_html = _build_items_table_html(zakat)
 
-# استيراد الخطوط والألوان لتطابق تصميم التطبيق الفاخر
-# 💎 Fix: Single Page PDF Receipt (No Empty Page)
     return f"""
     <!DOCTYPE html>
     <html lang="ar" dir="rtl">
@@ -53,145 +118,107 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
         <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
         
         <style>
-            /* 1. ضبط إعدادات الصفحة لتكون A4 بالضبط */
             @page {{
                 size: A4;
-                margin: 0; /* إلغاء هوامش الطابعة الافتراضية */
+                margin: 0;
             }}
-            
-            /* 2. تصفير الهوامش العامة لمنع الصفحة الزائدة */
-            * {{
-                box-sizing: border-box;
-            }}
+            * {{ box-sizing: border-box; }}
 
             html, body {{
-                margin: 0;
-                padding: 0;
-                width: 100%;
-                height: 100%;
+                margin: 0; padding: 0;
+                width: 100%; height: 100%;
                 font-family: 'Cairo', sans-serif;
                 background-color: #f4f6f9;
                 -webkit-print-color-adjust: exact;
             }}
 
-            /* حاوية مرنة لتوسيط البطاقة دون دفع الصفحة للأسفل */
             .page-container {{
-                width: 100%;
-                min-height: 100vh;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                padding: 20px; /* مسافة أمان صغيرة حول البطاقة */
+                width: 100%; min-height: 100vh;
+                display: flex; justify-content: center; align-items: center;
+                padding: 20px;
             }}
             
-            /* تصميم البطاقة */
             .card {{
-                width: 100%;
-                max-width: 650px; /* عرض مناسب للقراءة */
+                width: 100%; max-width: 650px;
                 background-color: #ffffff;
                 border-radius: 20px;
                 border: 1px solid #eaeaea;
-                overflow: hidden; /* قص أي محتوى زائد */
-                box-shadow: none; /* الظلال لا تظهر جيداً في الطباعة، نلغيها لتوفير الحبر والمساحة */
-                
-                /* 🔥 هذا السطر يمنع انقسام البطاقة لصفحتين */
+                overflow: hidden;
                 page-break-inside: avoid; 
                 break-inside: avoid;
             }}
             
-            /* --- الهيدر --- */
+            /* --- الهيدر والآيقونة الجديدة --- */
             .header {{
                 background-color: #fcfcfc;
-                padding: 30px 20px 15px; /* تقليل المسافات */
+                padding: 30px 20px 15px;
                 text-align: center;
                 border-bottom: 1px solid #f0f0f0;
             }}
             
             .icon-circle {{
-                width: 50px;
-                height: 50px;
-                background-color: #e0f2f1;
-                color: #009688;
+                width: 60px; height: 60px;
+                /* التدرج اللوني: أخضر ممزوج بذهبي */
+                background: linear-gradient(135deg, #27ae60 0%, #f1c40f 100%);
+                color: #ffffff;
                 border-radius: 50%;
-                line-height: 50px;
-                font-size: 26px;
-                margin: 0 auto 10px;
+                line-height: 60px;
+                font-size: 32px;
+                margin: 0 auto 15px;
                 display: block;
                 text-align: center;
+                box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2);
             }}
 
             .header h1 {{
-                margin: 0;
-                color: #2D3436;
-                font-size: 22px;
-                font-weight: 800;
+                margin: 0; color: #2D3436;
+                font-size: 24px; font-weight: 800;
             }}
             .header p {{
-                margin: 5px 0 0;
-                color: #636e72;
-                font-size: 12px;
+                margin: 5px 0 0; color: #636e72; font-size: 13px;
             }}
 
             /* --- المبلغ --- */
             .amount-section {{
-                text-align: center;
-                padding: 25px 20px;
-                background-color: rgba(0, 150, 136, 0.02);
+                text-align: center; padding: 25px 20px;
+                background-color: rgba(241, 196, 15, 0.05); /* خلفية ذهبية خفيفة جدا */
             }}
             .amount-label {{
-                font-size: 11px;
-                color: #b2bec3;
-                font-weight: 600;
-                margin-bottom: 4px;
-                display: block;
+                font-size: 12px; color: #b2bec3; font-weight: 600;
+                margin-bottom: 5px; display: block;
             }}
             .amount-number {{
-                font-size: 38px;
-                font-weight: 900;
-                color: #009688;
+                font-size: 42px; font-weight: 900;
+                color: #27ae60; /* أخضر غامق للأرقام */
                 font-family: 'Cairo', sans-serif;
             }}
             .currency {{
-                font-size: 16px;
-                font-weight: bold;
-                color: #009688;
+                font-size: 18px; font-weight: bold; color: #f39c12; /* العملة ذهبية */
             }}
 
             /* --- التفاصيل --- */
-            .details {{
-                padding: 20px 30px;
-            }}
+            .details {{ padding: 20px 30px; }}
             
             table {{ width: 100%; border-collapse: collapse; }}
-            td {{ padding: 6px 0; vertical-align: top; }} /* تقليل التباعد بين الأسطر */
+            td {{ padding: 6px 0; vertical-align: top; }}
             
             .label-col {{
-                width: 100px;
-                color: #b2bec3;
-                font-size: 11px;
-                font-weight: 600;
-                padding-top: 4px;
+                width: 100px; color: #b2bec3; font-size: 11px;
+                font-weight: 600; padding-top: 4px;
             }}
             .value-col {{
-                text-align: left;
-                font-weight: 700;
-                color: #2d3436;
-                font-size: 12px;
-                word-wrap: break-word; /* كسر الكلمات الطويلة */
-                max-width: 300px; /* ضمان عدم خروج النص عن الحد */
+                text-align: left; font-weight: 700; color: #2d3436;
+                font-size: 12px; word-wrap: break-word; max-width: 300px;
             }}
             
-            /* لتغليف النصوص الإنجليزية الطويلة (UUIDs) */
             .break-text {{
                 word-break: break-all;
                 font-family: 'Courier New', monospace;
-                direction: ltr;
-                display: inline-block;
+                direction: ltr; display: inline-block;
             }}
 
             .divider {{
-                border-top: 1px dashed #dfe6e9;
-                margin: 15px 0;
+                border-top: 1px dashed #dfe6e9; margin: 15px 0;
             }}
 
             /* --- الصندوق الرمادي --- */
@@ -203,29 +230,20 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
                 margin-top: 5px;
             }}
             .record-label {{
-                font-size: 10px;
-                color: #b2bec3;
-                margin-bottom: 4px;
-                display: block;
+                font-size: 10px; color: #b2bec3; margin-bottom: 4px; display: block;
             }}
             .record-value {{
                 font-family: 'Courier New', monospace;
-                font-size: 12px;
-                color: #2d3436;
-                font-weight: 700;
-                word-break: break-all;
-                line-height: 1.4;
-                text-align: center; /* توسيط الرقم المرجعي */
+                font-size: 12px; color: #2d3436;
+                font-weight: 700; word-break: break-all;
+                line-height: 1.4; text-align: center;
             }}
 
-            /* --- التذييل --- */
             .footer {{
-                text-align: center;
-                padding: 15px;
+                text-align: center; padding: 15px;
                 background-color: #fafafa;
                 border-top: 1px solid #f0f0f0;
-                font-size: 10px;
-                color: #b2bec3;
+                font-size: 10px; color: #b2bec3;
             }}
         </style>
     </head>
@@ -242,7 +260,7 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
                 <div class="amount-section">
                     <span class="amount-label">المبلغ الإجمالي المدفوع</span>
                     <div>
-                        <span class="amount-number">{escape_html(str(amount))}</span>
+                        <span class="amount-number">{amount_str}</span>
                         <span class="currency"> ر.ي</span>
                     </div>
                 </div>
@@ -262,6 +280,8 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
                             </td>
                         </tr>
                     </table>
+
+                    {details_html}
 
                     <div class="divider"></div>
 
@@ -294,7 +314,6 @@ def _build_receipt_html(receipt, zakat, user: str) -> str:
     </body>
     </html>
     """
-
 def _ensure_receipt_pdf(receipt, zakat, user: str) -> Dict[str, Any]:
     """
     Generate + attach PDF to Receipt if not already attached.
@@ -311,6 +330,7 @@ def _ensure_receipt_pdf(receipt, zakat, user: str) -> Dict[str, Any]:
     if existing_url:
         return {"pdf_url": existing_url, "pdf_field": pdf_field}
 
+    # استدعاء دالة HTML التي تم تعريفها في الجزء الأول
     html = _build_receipt_html(receipt, zakat, user)
 
     try:
@@ -437,18 +457,20 @@ def generate_zakat_receipt(zakat_record_id=None, **kwargs):
             receipt = frappe.get_doc("Receipt", receipt_name)
         else:
             order_number = getattr(zakat, "order_number", None) or zakat.name
-            amount = getattr(zakat, "zakat_amount", None)
+            
+            # محاولة قراءة المبلغ (يدعم التسميتين لتجنب الأخطاء)
+            amount = zakat.get("zakat_amount") or zakat.get("amount")
 
             if amount is None:
-                return resp_error("Zakat Record is missing zakat_amount; cannot issue receipt", 500)
+                return resp_error("Zakat Record is missing amount; cannot issue receipt", 500)
 
             try:
                 amount = float(amount)
             except Exception:
-                return resp_error("Invalid zakat_amount in Zakat Record; must be a number", 500)
+                return resp_error("Invalid amount in Zakat Record; must be a number", 500)
 
             if amount <= 0:
-                return resp_error("Invalid zakat_amount in Zakat Record; must be greater than 0", 422)
+                return resp_error("Invalid amount in Zakat Record; must be greater than 0", 422)
 
             # Receipt DocType autoname = receipt_number (unique/reqd)
             receipt_number = f"RCT-{order_number}".strip()
@@ -461,8 +483,8 @@ def generate_zakat_receipt(zakat_record_id=None, **kwargs):
                 "zakat_record": zakat.name,
                 "user": user,
                 "amount": amount,
-                "breakdown": "[]",
-                "created_at": now(),  # موجود في DocType عندك
+                "breakdown": "[]", # نبقيها فارغة لأن التفاصيل موجودة في السجل الأصلي
+                "created_at": now(),
             }
 
             try:

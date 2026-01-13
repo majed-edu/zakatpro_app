@@ -1,0 +1,36 @@
+{
+ "add_total_row": 0,
+ "add_translate_data": 0,
+ "columns": [],
+ "creation": "2026-01-04 03:52:26.460412",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letter_head": null,
+ "modified": "2026-01-05 22:56:14.662164",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "Admin Payments Summary",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "query": "SELECT\r\n  p.name AS \"Payment:Link/Payment:150\",\r\n  p.user AS \"User:Link/User:180\",\r\n  p.payment_status AS \"Status::90\",\r\n  p.total_amount AS \"Total:Currency:120\",\r\n  p.currency AS \"Currency:Link/Currency:80\",\r\n  p.payment_method AS \"Method::90\",\r\n  COALESCE(p.applied_at, p.modified, p.creation) AS \"When:Datetime:170\",\r\n\r\n  -- Details\r\n  GROUP_CONCAT(DISTINCT ci.zakat_type ORDER BY ci.zakat_type SEPARATOR ', ') AS \"Zakat Types::160\",\r\n  COUNT(DISTINCT ci.name) AS \"Items:Int:60\",\r\n  ROUND(COALESCE(SUM(DISTINCT ci.amount), 0), 2) AS \"Items Total:Currency:120\",\r\n\r\n  -- Flags (Admin QA)\r\n  CASE\r\n    WHEN p.payment_status = 'Success' AND (p.receipt_url IS NULL OR p.receipt_url = '') THEN '\u26a0 Missing Receipt'\r\n    ELSE ''\r\n  END AS \"Flag Receipt::140\",\r\n\r\n  CASE\r\n    WHEN p.payment_status = 'Success' AND COUNT(DISTINCT ci.name) = 0 THEN '\u26a0 No Items'\r\n    ELSE ''\r\n  END AS \"Flag Items::110\",\r\n\r\n  CASE\r\n    WHEN p.payment_status = 'Success' AND COUNT(DISTINCT pa.name) = 0 THEN '\u26a0 No Allocation'\r\n    ELSE ''\r\n  END AS \"Flag Alloc::140\",\r\n\r\n  -- Actions\r\n  CONCAT('<a class=\"btn btn-xs btn-primary\" href=\"/app/payment/', p.name ,'\" target=\"_blank\">Open</a>') AS \"Open:HTML:70\",\r\n  CASE\r\n    WHEN p.receipt_url IS NULL OR p.receipt_url = '' THEN ''\r\n    ELSE CONCAT('<a class=\"btn btn-xs btn-secondary\" href=\"', p.receipt_url ,'\" target=\"_blank\">Receipt</a>')\r\n  END AS \"Receipt:HTML:90\"\r\n\r\nFROM `tabPayment` p\r\nLEFT JOIN `tabPayment Allocation` pa\r\n  ON pa.payment = p.name\r\nLEFT JOIN `tabCart Item` ci\r\n  ON ci.name = pa.cart_item\r\n\r\nWHERE 1=1\r\n  -- Date range (optional)\r\n  AND ( %(from_date)s IS NULL OR DATE(COALESCE(p.applied_at, p.modified, p.creation)) >= %(from_date)s )\r\n  AND ( %(to_date)s IS NULL OR DATE(COALESCE(p.applied_at, p.modified, p.creation)) <= %(to_date)s )\r\n\r\n  -- Status filter\r\n  AND ( %(status)s IS NULL OR %(status)s = '' OR p.payment_status = %(status)s )\r\n\r\n  -- Method filter\r\n  AND ( %(method)s IS NULL OR %(method)s = '' OR p.payment_method = %(method)s )\r\n\r\n  -- User filter\r\n  AND ( %(user)s IS NULL OR %(user)s = '' OR p.user = %(user)s )\r\n\r\n  -- Min amount\r\n  AND ( %(min_total)s IS NULL OR p.total_amount >= %(min_total)s )\r\n\r\nGROUP BY p.name\r\n\r\nHAVING 1=1\r\n  -- Zakat Type filter (works on aggregated types)\r\n  AND ( %(zakat_type)s IS NULL OR %(zakat_type)s = '' OR FIND_IN_SET(%(zakat_type)s, REPLACE(GROUP_CONCAT(DISTINCT ci.zakat_type), ', ', ',')) > 0 )\r\n\r\nORDER BY COALESCE(p.applied_at, p.modified, p.creation) DESC;\r\n",
+ "ref_doctype": "Payment",
+ "reference_report": "",
+ "report_name": "Admin Payments Summary",
+ "report_type": "Query Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Zakat Admin"
+  }
+ ],
+ "timeout": 0
+}

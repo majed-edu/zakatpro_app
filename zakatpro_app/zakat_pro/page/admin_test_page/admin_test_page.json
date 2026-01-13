@@ -1,0 +1,26 @@
+{
+ "content": null,
+ "creation": "2026-01-05 01:24:04.839440",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-01-05 01:24:04.839440",
+ "modified_by": "Administrator",
+ "module": "Zakat Pro",
+ "name": "admin-test-page",
+ "owner": "Administrator",
+ "page_name": "admin-test-page",
+ "roles": [
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Zakat Admin"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Admin Test Page"
+}

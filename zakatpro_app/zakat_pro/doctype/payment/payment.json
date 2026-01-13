@@ -1,131 +1,167 @@
 {
- "actions": [],
- "allow_rename": 1,
- "autoname": "['transaction_id']",
- "creation": "2025-12-12 20:44:33.028852",
- "doctype": "DocType",
- "engine": "InnoDB",
- "field_order": [
-  "user",
-  "total_amount",
-  "currency",
-  "payment_method",
-  "payment_status",
-  "idempotency_key",
-  "gateway_ref",
-  "receipt_url",
-  "metadata",
-  "created_at",
-  "applied_at",
-  "transaction_id",
-  "receipt",
-  "payment_id"
- ],
- "fields": [
-  {
-   "fieldname": "user",
-   "fieldtype": "Link",
-   "label": "User",
-   "options": "User"
-  },
-  {
-   "fieldname": "total_amount",
-   "fieldtype": "Currency",
-   "label": "Total Amount"
-  },
-  {
-   "fieldname": "currency",
-   "fieldtype": "Link",
-   "label": "Currency",
-   "options": "Currency"
-  },
-  {
-   "fieldname": "payment_method",
-   "fieldtype": "Select",
-   "label": "Payment Method"
-  },
-  {
-   "fieldname": "payment_status",
-   "fieldtype": "Select",
-   "label": "Payment Status"
-  },
-  {
-   "fieldname": "idempotency_key",
-   "fieldtype": "Data",
-   "label": "Idempotency Key"
-  },
-  {
-   "fieldname": "gateway_ref",
-   "fieldtype": "Data",
-   "label": "Gateway Ref"
-  },
-  {
-   "fieldname": "receipt_url",
-   "fieldtype": "Data",
-   "label": "Receipt URL"
-  },
-  {
-   "fieldname": "metadata",
-   "fieldtype": "Text",
-   "label": "Metadata"
-  },
-  {
-   "fieldname": "created_at",
-   "fieldtype": "Datetime",
-   "label": "Created At"
-  },
-  {
-   "fieldname": "applied_at",
-   "fieldtype": "Datetime",
-   "label": "Applied At"
-  },
-  {
-   "description": "\u0627\u0644\u063a\u0631\u0636: \u062d\u0641\u0638 transaction_id \u0627\u0644\u0642\u0627\u062f\u0645 \u0645\u0646 PayPal \u0633\u0631\u064a\u0639\u0627\u064b \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u064a\u0647.",
-   "fieldname": "transaction_id",
-   "fieldtype": "Link",
-   "label": "Transaction Id",
-   "options": "Payment Transaction"
-  },
-  {
-   "description": "\u0627\u0644\u063a\u0631\u0636: \u0627\u0644\u0648\u0635\u0648\u0644 \u0644\u0644\u0625\u064a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0646 Payment.",
-   "fieldname": "receipt",
-   "fieldtype": "Link",
-   "label": "Receipt",
-   "options": "Receipt"
-  },
-  {
-   "fieldname": "payment_id",
-   "fieldtype": "Data",
-   "label": "Payment Id",
-   "unique": 1
-  }
- ],
- "grid_page_length": 50,
- "index_web_pages_for_search": 1,
- "links": [],
- "modified": "2025-12-19 15:58:57.409088",
- "modified_by": "Administrator",
- "module": "Zakat Pro",
- "name": "Payment",
- "naming_rule": "By fieldname",
- "owner": "Administrator",
- "permissions": [
-  {
-   "create": 1,
-   "delete": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "System Manager",
-   "share": 1,
-   "write": 1
-  }
- ],
- "row_format": "Dynamic",
- "rows_threshold_for_grid_search": 20,
- "sort_field": "modified",
- "sort_order": "DESC",
- "states": []
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "PAY-.########",
+  "creation": "2025-12-12 20:44:33.028852",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "section_break_basic",
+    "user",
+    "total_amount",
+    "currency",
+    "payment_method",
+    "payment_status",
+    "section_break_gateway",
+    "idempotency_key",
+    "gateway_ref",
+    "transaction_id",
+    "receipt",
+    "receipt_url",
+    "metadata",
+    "section_break_audit",
+    "created_at",
+    "applied_at"
+  ],
+  "fields": [
+    {
+      "fieldname": "section_break_basic",
+      "fieldtype": "Section Break",
+      "label": "Payment Details"
+    },
+    {
+      "fieldname": "user",
+      "fieldtype": "Link",
+      "label": "User",
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "total_amount",
+      "fieldtype": "Currency",
+      "label": "Total Amount",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Link",
+      "label": "Currency",
+      "options": "Currency",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "payment_method",
+      "fieldtype": "Select",
+      "label": "Payment Method",
+      "options": "paypal\nstripe\nmanual",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "payment_status",
+      "fieldtype": "Select",
+      "label": "Payment Status",
+      "options": "Pending\nSuccess\nFailed\nRefunded",
+      "default": "Pending",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+
+    {
+      "fieldname": "section_break_gateway",
+      "fieldtype": "Section Break",
+      "label": "Gateway"
+    },
+    {
+      "fieldname": "idempotency_key",
+      "fieldtype": "Data",
+      "label": "Idempotency Key",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "gateway_ref",
+      "fieldtype": "Data",
+      "label": "Gateway Transaction Id (TXN-...)",
+      "in_list_view": 1
+    },
+    {
+      "description": "Link to internal Payment Transaction (PTX-...).",
+      "fieldname": "transaction_id",
+      "fieldtype": "Link",
+      "label": "Payment Transaction (PTX)",
+      "options": "Payment Transaction",
+      "in_list_view": 1
+    },
+    {
+      "description": "Direct link to receipt document.",
+      "fieldname": "receipt",
+      "fieldtype": "Link",
+      "label": "Receipt",
+      "options": "Receipt",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "receipt_url",
+      "fieldtype": "Data",
+      "label": "Receipt URL",
+      "read_only": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "metadata",
+      "fieldtype": "Code",
+      "label": "Metadata (JSON)",
+      "options": "JSON"
+    },
+
+    {
+      "fieldname": "section_break_audit",
+      "fieldtype": "Section Break",
+      "label": "Audit"
+    },
+    {
+      "fieldname": "created_at",
+      "fieldtype": "Datetime",
+      "label": "Created At",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "applied_at",
+      "fieldtype": "Datetime",
+      "label": "Applied At",
+      "read_only": 1,
+      "in_list_view": 1
+    }
+  ],
+  "grid_page_length": 50,
+  "index_web_pages_for_search": 1,
+  "links": [],
+  "modified": "2026-01-11 01:30:00.000000",
+  "modified_by": "Administrator",
+  "module": "Zakat Pro",
+  "name": "Payment",
+  "naming_rule": "Expression (old style)",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "row_format": "Dynamic",
+  "rows_threshold_for_grid_search": 20,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": []
 }

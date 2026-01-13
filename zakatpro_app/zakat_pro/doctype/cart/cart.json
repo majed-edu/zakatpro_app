@@ -1,7 +1,8 @@
 {
  "actions": [],
  "allow_rename": 1,
- "creation": "2025-12-01 22:43:29.704851",
+ "autoname": "CART-.########",
+ "creation": "2025-12-12 20:44:32.879534",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -64,10 +65,11 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-12-01 22:50:15.316554",
+ "modified": "2026-01-03 16:04:51.661092",
  "modified_by": "Administrator",
  "module": "Zakat Pro",
  "name": "Cart",
+ "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
   {

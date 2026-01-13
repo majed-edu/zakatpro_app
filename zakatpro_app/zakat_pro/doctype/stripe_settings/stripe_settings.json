@@ -1,0 +1,70 @@
+{
+  "doctype": "DocType",
+  "name": "Stripe Settings",
+  "module": "Zakat Pro",
+  "custom": 0,
+  "is_single": 1,
+  "istable": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "index_web_pages_for_search": 1,
+
+  "autoname": "hash",
+  "allow_rename": 0,
+
+  "field_order": [
+    "is_enabled",
+    "section_break_test",
+    "test_publishable_key",
+    "test_secret_key",
+    "test_webhook_secret"
+  ],
+
+  "fields": [
+    {
+      "fieldname": "is_enabled",
+      "fieldtype": "Check",
+      "label": "Enable Stripe",
+      "default": "0",
+      "description": "Enable/disable Stripe payment integration (TEST only)."
+    },
+    {
+      "fieldname": "section_break_test",
+      "fieldtype": "Section Break",
+      "label": "Test Credentials"
+    },
+    {
+      "fieldname": "test_publishable_key",
+      "fieldtype": "Data",
+      "label": "Test Publishable Key (pk_test)",
+      "reqd": 1
+    },
+    {
+      "fieldname": "test_secret_key",
+      "fieldtype": "Password",
+      "label": "Test Secret Key (sk_test)",
+      "reqd": 1
+    },
+    {
+      "fieldname": "test_webhook_secret",
+      "fieldtype": "Password",
+      "label": "Test Webhook Secret (whsec)",
+      "reqd": 1
+    }
+  ],
+
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ]
+}
