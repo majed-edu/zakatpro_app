@@ -1,433 +1,501 @@
-### إعدادات البيئة والمستخدم (Mohammed Ali)
-@baseUrl = http://127.0.0.1:8000
-@apiKey = 5fe2dbe9bca40851
-@apiSecret = f9fdc494573b437634e71d083df04d52
-# ------------------------------------------------------------------
+# ### إعدادات البيئة والمستخدم (Mohammed Ali)
+# @baseUrl = http://127.0.0.1:8000
+# @apiKey = 5fe2dbe9bca40851
+# @apiSecret = f9fdc494573b437634e71d083df04d52
+# # ------------------------------------------------------------------
 
 
-### 12. اختبار الدخول كزائر (Guest Access Check)
-# ⚠️ هام: هذا الطلب لا يحتوي على Authorization header
-# يجب أن ينجح ويعيد status: success لأننا وضعنا allow_guest=True
-POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_notifications
-Content-Type: application/json
+# ### 12. اختبار الدخول كزائر (Guest Access Check)
+# # ⚠️ هام: هذا الطلب لا يحتوي على Authorization header
+# # يجب أن ينجح ويعيد status: success لأننا وضعنا allow_guest=True
+# POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_notifications
+# Content-Type: application/json
 
-{}
-# ------------------------------------------------------------------
-#  المرحلة التاسعة: الملف الشخصي الآمن (Secure Profile)
-#  (يختبر الدالة المؤمنة: user_profile_get)
-# ------------------------------------------------------------------
+# {}
+# # ------------------------------------------------------------------
+# #  المرحلة التاسعة: الملف الشخصي الآمن (Secure Profile)
+# #  (يختبر الدالة المؤمنة: user_profile_get)
+# # ------------------------------------------------------------------
 
-### 18. جلب بيانات الملف الشخصي (Get Profile - Secure)
-# ✅ المتوقع: 200 OK مع بيانات JSON تحتوي على (full_name, email, user, phone)
-# لاحظ أننا نستخدم GET لأننا قيدنا الدالة للقراءة فقط
-GET {{baseUrl}}/api/method/zakatpro_app.api.user_profile_get
-Authorization: token {{apiKey}}:{{apiSecret}}
-
-
+# ### 18. جلب بيانات الملف الشخصي (Get Profile - Secure)
+# # ✅ المتوقع: 200 OK مع بيانات JSON تحتوي على (full_name, email, user, phone)
+# # لاحظ أننا نستخدم GET لأننا قيدنا الدالة للقراءة فقط
+# GET {{baseUrl}}/api/method/zakatpro_app.api.user_profile_get
+# Authorization: token {{apiKey}}:{{apiSecret}}
 
 
-### 13. اختبار جلب الإشعارات النشطة (Get Active Notifications)
-POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_notifications
-Content-Type: application/json
-
-{
-    "limit": 10,
-    "start": 0
-}
 
 
-### 14. اختبار تعليم إشعار كمقروء (Mark Notification as Read)
-POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.mark_as_read
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# ### 13. اختبار جلب الإشعارات النشطة (Get Active Notifications)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.get_active_notifications
+# Content-Type: application/json
 
-{
-    "notification_id": "NOTIF-00007"
-}
-### 0.1 إنشاء حساب جديد (Sign Up)
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_register
-Content-Type: application/json
+# {
+#     "limit": 10,
+#     "start": 0
+# }
 
-{
-    "full_name": "New Tester",
-    "email": "ttester@local.com",
-    "phone": "780456123",
-    "password": "Win2022@"
+
+# ### 14. اختبار تعليم إشعار كمقروء (Mark Notification as Read)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.general_notification.mark_as_read
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "notification_id": "NOTIF-00007"
+# }
+# ### 0.1 إنشاء حساب جديد (Sign Up)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_register
+# Content-Type: application/json
+
+# {
+#     "full_name": "New Tester",
+#     "email": "ttester@local.com",
+#     "phone": "780456123",
+#     "password": "Win2022@"
     
-}
+# }
 
-### 0.2 تسجيل الدخول (Login)
-# ⚠️ ملاحظة: استجابة هذا الطلب ستحتوي على api_key و api_secret للمستخدم الجديد.
-# إذا أردت إكمال الاختبارات بهذا المستخدم، انسخ المفاتيح وضعها في المتغيرات في الأعلى.
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_login
-Content-Type: application/json
+# ### 0.2 تسجيل الدخول (Login)
+# # ⚠️ ملاحظة: استجابة هذا الطلب ستحتوي على api_key و api_secret للمستخدم الجديد.
+# # إذا أردت إكمال الاختبارات بهذا المستخدم، انسخ المفاتيح وضعها في المتغيرات في الأعلى.
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_login
+# Content-Type: application/json
 
-{
-    "email": "tester@local.com",
-    "password": "Win2022@"
-}
-
-
+# {
+#     "email": "tester@local.com",
+#     "password": "Win2022@"
+# }
 
 
 
 
 
-# ------------------------------------------------------------------
-#  المرحلة الأولى: بناء السلة (Shopping)
-# ------------------------------------------------------------------
-### حساب الزكاة (Calculate Zakat) - SILVER
-# ✅ المتوقع: 200 OK مع JSON يحتوي نتيجة الحساب حسب النوع والمدخلات
-
-### 2. إضافة عنصر ثاني (صدقة عامة - اختياري)
-POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "title": "صدقة عامة",
-    "amount": 5000,
-    "currency": "YER"
-}
-
-# ------------------------------------------------------------------
-#  المرحلة الثانية: التأكد والدفع (Checkout)
-# ------------------------------------------------------------------
-
-### 3. جلب بيانات السلة الحالية (للحصول على Cart ID)
-# اضغط Send هنا، ثم انسخ "id" الخاص بالسلة من الرد (Response)
-POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_current
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{}
-
-### 4. إنشاء عملية الدفع (Initiate Payment)
-# ⚠️ هام: استبدل CART_ID_HERE بالرقم الذي نسخته من الخطوة رقم 3
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment.payment_create
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "cart_id": "hbpf05t782",
-    "method": "paypal"
-}
-
-# ------------------------------------------------------------------
-#  المرحلة الثالثة: بوابة الدفع (Gateway Callback)
-# ------------------------------------------------------------------
-
-### 5. تأكيد الدفع (محاكاة رد PayPal)
-# ⚠️ هام: استبدل TXN_ID_HERE برقم transaction_id من رد الخطوة رقم 4
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment.payment_confirm
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "transaction_id": "TXN-25e885135f451e02bc4db0b84666c38871a5111daaa815c34cb98ebf",
-    "status": "Success",
-    "gateway_ref": "PAYPALEF-459999"
-}
-
-### 6. التحقق النهائي (اختياري)
-# بعد الدفع، السلة القديمة يجب أن تكون مغلقة (أو فارغة).
-POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_current
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{}
 
 
-### إنشاء سجل زكاة جديد
-POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.create_zakat_record
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# # ------------------------------------------------------------------
+# #  المرحلة الأولى: بناء السلة (Shopping)
+# # ------------------------------------------------------------------
+# ### حساب الزكاة (Calculate Zakat) - SILVER
+# # ✅ المتوقع: 200 OK مع JSON يحتوي نتيجة الحساب حسب النوع والمدخلات
 
-{
-    "calculation_snapshot": "SNAPSHOT_ID_HERE",
-    "zakat_amount": 25000,
-    "zakat_type": "Cash",
-    "currency": "YER",
-    "nisab": 850000,
-    "notes": "تجريبة إنشاء سجل عبر الـ API"
-}
-# ... (الجزء السابق الذي أرسلته أنت موجود في الأعلى) ...
+# ### 2. إضافة عنصر ثاني (صدقة عامة - اختياري)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-# ------------------------------------------------------------------
-#  المرحلة الرابعة: سجل المدفوعات والتقارير (History & Reporting)
-#  (يختبر ملف: payment_history.py)
-# ------------------------------------------------------------------
+# {
+#     "title": "صدقة عامة",
+#     "amount": 5000,
+#     "currency": "YER"
+# }
 
-### 7. عرض سجل المدفوعات كامل (الافتراضي)
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# # ------------------------------------------------------------------
+# #  المرحلة الثانية: التأكد والدفع (Checkout)
+# # ------------------------------------------------------------------
 
-{
-    "limit": 20,
-    "offset": 0
-}
+# ### 3. جلب بيانات السلة الحالية (للحصول على Cart ID)
+# # اضغط Send هنا، ثم انسخ "id" الخاص بالسلة من الرد (Response)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_current
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-### 8. فلترة السجل (بحث مخصص)
-# نقوم بالبحث عن المدفوعات الناجحة فقط، في نطاق زمني محدد
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# {}
 
-{
-    "status": "Paid",
-    "date_from": "2023-01-01",
-    "date_to": "2025-12-31",
-    "limit": 10
-}
+# ### 4. إنشاء عملية الدفع (Initiate Payment)
+# # ⚠️ هام: استبدل CART_ID_HERE بالرقم الذي نسخته من الخطوة رقم 3
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment.payment_create
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-### 9. البحث داخل السجل (Search Query)
-# ابحث عن رقم طلب معين أو اسم
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# {
+#     "cart_id": "hbpf05t782",
+#     "method": "paypal"
+# }
 
-{
-    "query": "ORD-"
-}
+# # ------------------------------------------------------------------
+# #  المرحلة الثالثة: بوابة الدفع (Gateway Callback)
+# # ------------------------------------------------------------------
 
-# ------------------------------------------------------------------
-#  المرحلة الخامسة: الإيصالات (Receipts)
-#  (يختبر ملف: zakat_receipt.py)
-# ------------------------------------------------------------------
+# ### 5. تأكيد الدفع (محاكاة رد PayPal)
+# # ⚠️ هام: استبدل TXN_ID_HERE برقم transaction_id من رد الخطوة رقم 4
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment.payment_confirm
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-### 10. توليد إيصال لسجل مدفوع (Generate Receipt)
-# ⚠️ هام: انسخ "zakat_record_id" من نتائج الخطوة رقم 7 أو 8 وضعه هنا
-# ملاحظة: يجب أن تكون حالة السجل "Paid" ليعمل هذا الطلب
-POST {{baseUrl}}/api/method/zakatpro_app.api.zakat_receipt.generate_zakat_receipt
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
+# {
+#     "transaction_id": "TXN-25e885135f451e02bc4db0b84666c38871a5111daaa815c34cb98ebf",
+#     "status": "Success",
+#     "gateway_ref": "PAYPALEF-459999"
+# }
 
-{
-    "zakat_record_id": "ZR-00000265"
-}
+# ### 6. التحقق النهائي (اختياري)
+# # بعد الدفع، السلة القديمة يجب أن تكون مغلقة (أو فارغة).
+# POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_current
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-### 11. جلب تفاصيل الإيصال (Get Receipt Details)
-# ⚠️ هام: انسخ "receipt_id" من رد الخطوة رقم 10 وضعه هنا
-POST {{baseUrl}}/api/method/zakatpro_app.api.zakat_receipt.get_receipt
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "receipt_id": "hb2o9vr9ci"
-}
-
-# ------------------------------------------------------------------
-#  المرحلة السادسة: التصدير (Export)
-#  (يختبر ملف: payment_history_export.py)
-# ------------------------------------------------------------------
-
-### 12. تصدير السجل إلى ملف CSV
-# سيعيد هذا الطلب رابط تحميل الملف (file_url)
-### 12. تصدير السجل إلى ملف CSV
-# سيعيد هذا الطلب رابط تحميل الملف (file_url)
-POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history_export
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "max_rows": 200,
-    "zakat_type": "Cash"
-}
-# ------------------------------------------------------------------
-#  المرحلة السابعة: الدفع المباشر (Direct Payment)
-#  (يختبر ملف: pay_zakat_record.py)
-#  *ملاحظة: هذا مسار بديل عن السلة، يستخدم لدفع سجل قديم معلق*
-# ------------------------------------------------------------------
-
-### 13. دفع سجل زكاة معلق مباشرة (Manual Payment)
-# ⚠️ هام: تحتاج إلى ID لسجل زكاة حالته "Pending" أو "Unpaid".
-# لا تستخدم نفس السجل الذي دفعته في الخطوات الأولى لأنه أصبح "Paid".
-POST {{baseUrl}}/api/method/zakatpro_app.api.pay_zakat_record.pay_zakat_record
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-    "zakat_record_id": "ZR-00000134",
-    "payment_method": "Cash",
-    "reference": "Handed to Employee kk"
-}
-
-# ------------------------------------------------------------------
-#  المرحلة الثامنة: استعادة كلمة المرور (Forgot Password Flow)
-#  (يختبر ملف: auth_forgot_password.py)
-#  *ملاحظة: هذه الدوال لا تحتاج Authorization Header لأن المستخدم لا يستطيع الدخول*
-# ------------------------------------------------------------------
-
-### 14. طلب رمز التحقق (Request OTP)
-# سيرسل النظام كود إلى الإيميل (انظر للـ Console لمعرفته)
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password_request
-Content-Type: application/json
-
-{
-    "email": "qqq@local.com.com"
-}
-
-### 15. التحقق من الكود (Verify OTP)
-# ⚠️ هام: استبدل "1234" بالكود الذي ظهر لك في الـ Console أو الإيميل
-# إذا نجح، سيعطيك هذا الطلب "reset_token" طويل. انسخه.
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password.auth_forgot_password_verify
-Content-Type: application/json
-
-{
-    "email": "mohammed@example.com",
-    "code": "1234"
-}
-
-### 16. تعيين كلمة المرور الجديدة (Reset Password)
-# ⚠️ هام: ضع "reset_token" الذي نسخته من الخطوة 15 هنا
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password.auth_reset_password
-Content-Type: application/json
-
-{
-    "reset_token": "REPLACE_WITH_LONG_RESET_TOKEN_FROM_STEP_15",
-    "new_password": "NewStrongPassword123"
-}
-
-### 17. تجربة الدخول بكلمة المرور الجديدة (Test Login)
-# لنتأكد أن التغيير تم بنجاح
-POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_login
-Content-Type: application/json
-
-{
-    "usr": "mohammed@example.com",
-    "pwd": "NewStrongPassword123"
-}
+# {}
 
 
+# ### إنشاء سجل زكاة جديد
+# POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.create_zakat_record
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
 
-### =========================================================
-### Stripe Integration Tests (Frappe)
-### File: stripe_tests.http
-### =========================================================
-# ----------------------------------------------------------
-# 0) (اختياري) فحص سريع أن السيرفر شغال
-# ----------------------------------------------------------
-GET {{baseUrl}}/api/method/frappe.ping
+# {
+#     "calculation_snapshot": "SNAPSHOT_ID_HERE",
+#     "zakat_amount": 25000,
+#     "zakat_type": "Cash",
+#     "currency": "YER",
+#     "nisab": 850000,
+#     "notes": "تجريبة إنشاء سجل عبر الـ API"
+# }
+# # ... (الجزء السابق الذي أرسلته أنت موجود في الأعلى) ...
+
+# # ------------------------------------------------------------------
+# #  المرحلة الرابعة: سجل المدفوعات والتقارير (History & Reporting)
+# #  (يختبر ملف: payment_history.py)
+# # ------------------------------------------------------------------
+
+# ### 7. عرض سجل المدفوعات كامل (الافتراضي)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "limit": 20,
+#     "offset": 0
+# }
+
+# ### 8. فلترة السجل (بحث مخصص)
+# # نقوم بالبحث عن المدفوعات الناجحة فقط، في نطاق زمني محدد
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "status": "Paid",
+#     "date_from": "2023-01-01",
+#     "date_to": "2025-12-31",
+#     "limit": 10
+# }
+
+# ### 9. البحث داخل السجل (Search Query)
+# # ابحث عن رقم طلب معين أو اسم
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history.payment_history
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "query": "ORD-"
+# }
+
+# # ------------------------------------------------------------------
+# #  المرحلة الخامسة: الإيصالات (Receipts)
+# #  (يختبر ملف: zakat_receipt.py)
+# # ------------------------------------------------------------------
+
+# ### 10. توليد إيصال لسجل مدفوع (Generate Receipt)
+# # ⚠️ هام: انسخ "zakat_record_id" من نتائج الخطوة رقم 7 أو 8 وضعه هنا
+# # ملاحظة: يجب أن تكون حالة السجل "Paid" ليعمل هذا الطلب
+# POST {{baseUrl}}/api/method/zakatpro_app.api.zakat_receipt.generate_zakat_receipt
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "zakat_record_id": "ZR-00000265"
+# }
+
+# ### 11. جلب تفاصيل الإيصال (Get Receipt Details)
+# # ⚠️ هام: انسخ "receipt_id" من رد الخطوة رقم 10 وضعه هنا
+# POST {{baseUrl}}/api/method/zakatpro_app.api.zakat_receipt.get_receipt
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "receipt_id": "hb2o9vr9ci"
+# }
+
+# # ------------------------------------------------------------------
+# #  المرحلة السادسة: التصدير (Export)
+# #  (يختبر ملف: payment_history_export.py)
+# # ------------------------------------------------------------------
+
+# ### 12. تصدير السجل إلى ملف CSV
+# # سيعيد هذا الطلب رابط تحميل الملف (file_url)
+# ### 12. تصدير السجل إلى ملف CSV
+# # سيعيد هذا الطلب رابط تحميل الملف (file_url)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.payment_history_export
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "max_rows": 200,
+#     "zakat_type": "Cash"
+# }
+# # ------------------------------------------------------------------
+# #  المرحلة السابعة: الدفع المباشر (Direct Payment)
+# #  (يختبر ملف: pay_zakat_record.py)
+# #  *ملاحظة: هذا مسار بديل عن السلة، يستخدم لدفع سجل قديم معلق*
+# # ------------------------------------------------------------------
+
+# ### 13. دفع سجل زكاة معلق مباشرة (Manual Payment)
+# # ⚠️ هام: تحتاج إلى ID لسجل زكاة حالته "Pending" أو "Unpaid".
+# # لا تستخدم نفس السجل الذي دفعته في الخطوات الأولى لأنه أصبح "Paid".
+# POST {{baseUrl}}/api/method/zakatpro_app.api.pay_zakat_record.pay_zakat_record
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "zakat_record_id": "ZR-00000134",
+#     "payment_method": "Cash",
+#     "reference": "Handed to Employee kk"
+# }
+
+# # ------------------------------------------------------------------
+# #  المرحلة الثامنة: استعادة كلمة المرور (Forgot Password Flow)
+# #  (يختبر ملف: auth_forgot_password.py)
+# #  *ملاحظة: هذه الدوال لا تحتاج Authorization Header لأن المستخدم لا يستطيع الدخول*
+# # ------------------------------------------------------------------
+
+# ### 14. طلب رمز التحقق (Request OTP)
+# # سيرسل النظام كود إلى الإيميل (انظر للـ Console لمعرفته)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password_request
+# Content-Type: application/json
+
+# {
+#     "email": "qqq@local.com.com"
+# }
+
+# ### 15. التحقق من الكود (Verify OTP)
+# # ⚠️ هام: استبدل "1234" بالكود الذي ظهر لك في الـ Console أو الإيميل
+# # إذا نجح، سيعطيك هذا الطلب "reset_token" طويل. انسخه.
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password.auth_forgot_password_verify
+# Content-Type: application/json
+
+# {
+#     "email": "mohammed@example.com",
+#     "code": "1234"
+# }
+
+# ### 16. تعيين كلمة المرور الجديدة (Reset Password)
+# # ⚠️ هام: ضع "reset_token" الذي نسخته من الخطوة 15 هنا
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth_forgot_password.auth_reset_password
+# Content-Type: application/json
+
+# {
+#     "reset_token": "REPLACE_WITH_LONG_RESET_TOKEN_FROM_STEP_15",
+#     "new_password": "NewStrongPassword123"
+# }
+
+# ### 17. تجربة الدخول بكلمة المرور الجديدة (Test Login)
+# # لنتأكد أن التغيير تم بنجاح
+# POST {{baseUrl}}/api/method/zakatpro_app.api.auth.auth_login
+# Content-Type: application/json
+
+# {
+#     "usr": "mohammed@example.com",
+#     "pwd": "NewStrongPassword123"
+# }
 
 
 
-# ----------------------------------------------------------
-# 1) Initiate Stripe Checkout (Create Payment + Session)
-# Endpoint:
-#   zakatpro_app.api.stripe_integration.initiate_stripe_payment
-# Notes:
-# - Requires Authorization (logged-in user)
-# - Will create Payment (Pending) + Stripe Checkout Session
-# - Returns: payment_url, payment_id, stripe_currency, stripe_amount
-# ----------------------------------------------------------
-### 1. حساب الزكاة للحصول على snapshot_id
+# ### =========================================================
+# ### Stripe Integration Tests (Frappe)
+# ### File: stripe_tests.http
+# ### =========================================================
+# # ----------------------------------------------------------
+# # 0) (اختياري) فحص سريع أن السيرفر شغال
+# # ----------------------------------------------------------
+# GET {{baseUrl}}/api/method/frappe.ping
+
+
+
+# # ----------------------------------------------------------
+# # 1) Initiate Stripe Checkout (Create Payment + Session)
+# # Endpoint:
+# #   zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# # Notes:
+# # - Requires Authorization (logged-in user)
+# # - Will create Payment (Pending) + Stripe Checkout Session
+# # - Returns: payment_url, payment_id, stripe_currency, stripe_amount
+# # ----------------------------------------------------------
+# ### 1. حساب الزكاة للحصول على snapshot_id
+# POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#   "type": "SILVER",
+#   "payload": {
+#     "weight": 4000
+#   }
+# }
+# ### 1. إضافة العنصر الأول (زكاة مال)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#     "title": "زكاة المال المدخر",
+#     "zakat_type": "SILVER",
+#     "amount": 4000,
+#     "snapshot_id":"CALC-00000068",
+#     "currency": "YER"
+# }
+
+# ### 1.1 إنشاء جلسة دفع Stripe (بدون cart_id)
+# POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#   "amount": 4000,
+#   "currency": "YER",
+#   "order_metadata": {
+#     "base_url": "{{baseUrl}}",
+#     "cart_id": "agcatsnb9b",
+#     "note": "Stripe test",
+#     "zakat_type": "SILVER",
+#     "calculation_snapshot": "CALC-00000068"
+
+#   }
+# }
+
+
+# ### 1.2 إنشاء جلسة دفع Stripe (مع cart_id)
+# # ملاحظة: ضع cart_id الصحيح من نظامك
+# POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
+#   "amount": 4000,
+#   "currency": "YER",
+#   "order_metadata": {
+#     "base_url": "{{baseUrl}}",
+#     "cart_id": "hb1s28hnqc",
+#     "note": "Stripe test with cart_id",
+#     "zakat_type": "SILVER"
+#   }
+# }
+
+
+# # ----------------------------------------------------------
+# # 2) (يدوي) إكمال الدفع في Stripe للحصول على session_id
+# # ----------------------------------------------------------
+# # بعد تنفيذ 1.1 أو 1.2:
+# # - افتح payment_url في المتصفح
+# # - أكمل الدفع في Stripe Test Mode
+# # - بعد النجاح سترجع لعنوان:
+# #   ...handle_stripe_return?payment_id=PAY-XXX&session_id=cs_test_...&result=success
+# # انسخ session_id وضعه في الطلب التالي.
+# # ----------------------------------------------------------
+
+
+# # ----------------------------------------------------------
+# # 3) Handle Return (Finalize)
+# # Endpoint:
+# #   zakatpro_app.api.stripe_integration.handle_stripe_return
+# # Notes:
+# # - allow_guest=True -> لا ترسل Authorization
+# # - يتوقع: payment_id + session_id
+# # - إذا نجح: يحدّث Payment -> Success + ينشئ Zakat Record + PTX + Receipt (+ PDF non-blocking)
+# # ----------------------------------------------------------
+
+# ### 3.1 تأكيد الدفع (Success) - Guest
+# # ضع payment_id من رد initiate، و session_id من رابط النجاح بعد الدفع
+# GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=success
+
+
+# ### 3.2 محاكاة إلغاء الدفع (Cancel) - Guest
+# # ملاحظة: دالتك لا تستخدم result فعلياً لاتخاذ قرار، لكنها تضيفه في الرابط فقط.
+# # يبقى الأهم هو session_id وحالة الدفع في Stripe.
+# GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=cancel
+
+
+# # ----------------------------------------------------------
+# # 4) Negative / Edge Tests (اختبارات فشل متوقعة)
+# # ----------------------------------------------------------
+
+# ### 4.1 بدون session_id (Expected: Missing session_id + Payment -> Failed)
+# GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE
+
+
+# ### 4.2 payment_id غير موجود (Expected: System Error / Payment not found داخل logs)
+# GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_NOT_EXISTS&session_id=SESSION_ID_HERE&result=success
+
+
+# ### 4.3 Session mismatch (سيتطلب session_id حقيقي لكن لا يطابق gateway_ref)
+# # هذه قد تنتهي برسالة "Session mismatch" إذا كان session_id صحيح ويختلف عن المخزن.
+# # إذا session_id غير صحيح (ليس موجود في Stripe) غالباً سترجع "System Error: callback failed".
+# GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_OTHER_HERE&result=success
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@baseUrl = http://172.20.97.213:8000
+@token = 0d01ba075f3363e:6fca64fe99de8a7
+
+############################################
+### 1️⃣ Calculate Zakat (SILVER)
+############################################
 POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
-Authorization: token {{apiKey}}:{{apiSecret}}
+Authorization: token {{token}}
 Content-Type: application/json
 
 {
   "type": "SILVER",
   "payload": {
-    "weight": 4000
+    "weight": 3000
   }
 }
-### 1. إضافة العنصر الأول (زكاة مال)
+
+############################################
+### 2️⃣ Create / Update Cart
+############################################
 POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
-Authorization: token {{apiKey}}:{{apiSecret}}
+Authorization: token {{token}}
 Content-Type: application/json
 
 {
-    "title": "زكاة المال المدخر",
-    "zakat_type": "SILVER",
-    "amount": 4000,
-    "snapshot_id":"CALC-00000068",
-    "currency": "YER"
+  "title": "Zakat SILVER (3000g)",
+  "amount": 30000,
+  "snapshot_id": "CALC-00000001",
+  "currency": "YER"
 }
 
-### 1.1 إنشاء جلسة دفع Stripe (بدون cart_id)
+############################################
+### 3️⃣ Initiate Stripe Payment (CORRECT)
+### ⚠️ amount / currency NOT sent
+############################################
 POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
-Authorization: token {{apiKey}}:{{apiSecret}}
+Authorization: token {{token}}
 Content-Type: application/json
 
 {
-  "amount": 4000,
-  "currency": "YER",
+  "cart_id": "CART-00000001",
   "order_metadata": {
     "base_url": "{{baseUrl}}",
-    "cart_id": "agcatsnb9b",
-    "note": "Stripe test",
+    "note": "Zakat Silver Payment",
     "zakat_type": "SILVER",
-    "calculation_snapshot": "CALC-00000068"
-
+    "calculation_snapshot": "CALC-00000001"
   }
 }
 
-
-### 1.2 إنشاء جلسة دفع Stripe (مع cart_id)
-# ملاحظة: ضع cart_id الصحيح من نظامك
-POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
-Authorization: token {{apiKey}}:{{apiSecret}}
-Content-Type: application/json
-
-{
-  "amount": 4000,
-  "currency": "YER",
-  "order_metadata": {
-    "base_url": "{{baseUrl}}",
-    "cart_id": "hb1s28hnqc",
-    "note": "Stripe test with cart_id",
-    "zakat_type": "SILVER"
-  }
-}
-
-
-# ----------------------------------------------------------
-# 2) (يدوي) إكمال الدفع في Stripe للحصول على session_id
-# ----------------------------------------------------------
-# بعد تنفيذ 1.1 أو 1.2:
-# - افتح payment_url في المتصفح
-# - أكمل الدفع في Stripe Test Mode
-# - بعد النجاح سترجع لعنوان:
-#   ...handle_stripe_return?payment_id=PAY-XXX&session_id=cs_test_...&result=success
-# انسخ session_id وضعه في الطلب التالي.
-# ----------------------------------------------------------
-
-
-# ----------------------------------------------------------
-# 3) Handle Return (Finalize)
-# Endpoint:
-#   zakatpro_app.api.stripe_integration.handle_stripe_return
-# Notes:
-# - allow_guest=True -> لا ترسل Authorization
-# - يتوقع: payment_id + session_id
-# - إذا نجح: يحدّث Payment -> Success + ينشئ Zakat Record + PTX + Receipt (+ PDF non-blocking)
-# ----------------------------------------------------------
-
-### 3.1 تأكيد الدفع (Success) - Guest
-# ضع payment_id من رد initiate، و session_id من رابط النجاح بعد الدفع
-GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=success
-
-
-### 3.2 محاكاة إلغاء الدفع (Cancel) - Guest
-# ملاحظة: دالتك لا تستخدم result فعلياً لاتخاذ قرار، لكنها تضيفه في الرابط فقط.
-# يبقى الأهم هو session_id وحالة الدفع في Stripe.
-GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_HERE&result=cancel
-
-
-# ----------------------------------------------------------
-# 4) Negative / Edge Tests (اختبارات فشل متوقعة)
-# ----------------------------------------------------------
-
-### 4.1 بدون session_id (Expected: Missing session_id + Payment -> Failed)
-GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE
-
-
-### 4.2 payment_id غير موجود (Expected: System Error / Payment not found داخل logs)
-GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_NOT_EXISTS&session_id=SESSION_ID_HERE&result=success
-
-
-### 4.3 Session mismatch (سيتطلب session_id حقيقي لكن لا يطابق gateway_ref)
-# هذه قد تنتهي برسالة "Session mismatch" إذا كان session_id صحيح ويختلف عن المخزن.
-# إذا session_id غير صحيح (ليس موجود في Stripe) غالباً سترجع "System Error: callback failed".
-GET {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.handle_stripe_return?payment_id=PAYMENT_ID_HERE&session_id=SESSION_ID_OTHER_HERE&result=success
+############################################
+### 4️⃣ (Optional) Get Cart Info
+############################################
+GET {{baseUrl}}/api/resource/Cart/CART-00000001
+Authorization: token {{token}}
