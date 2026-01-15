@@ -1,92 +1,96 @@
 {
- "actions": [],
- "autoname": "format:PRC-{asset_type}-{#####}",
- "creation": "2025-12-31 16:38:53.582679",
- "doctype": "DocType",
- "engine": "InnoDB",
- "field_order": [
-  "asset_type",
-  "provider",
-  "value",
-  "currency",
-  "effective_date",
-  "created_at"
- ],
- "fields": [
-  {
-   "columns": 2,
-   "fieldname": "asset_type",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Asset Type",
-   "options": "cash\ngold\nsilver\ntrade\nlivestock\nfitr\ncrops\nhoney\nminerals\nstock\nsheep\ncow_tabi\ncow_musinnah\ncamel_bint_makhad\ncamel_bint_labun\ncamel_hiqqah\ncamel_jadhah",
-   "reqd": 1
-  },
-  {
-   "default": "Manual Entry",
-   "fieldname": "provider",
-   "fieldtype": "Data",
-   "label": "Provider"
-  },
-  {
-   "columns": 2,
-   "fieldname": "value",
-   "fieldtype": "Float",
-   "in_list_view": 1,
-   "label": "Value",
-   "reqd": 1
-  },
-  {
-   "columns": 1,
-   "default": "YER",
-   "fieldname": "currency",
-   "fieldtype": "Link",
-   "in_list_view": 1,
-   "label": "Currency",
-   "options": "Currency",
-   "reqd": 1
-  },
-  {
-   "columns": 2,
-   "default": "Today",
-   "fieldname": "effective_date",
-   "fieldtype": "Date",
-   "in_list_view": 1,
-   "label": "Effective Date",
-   "reqd": 1
-  },
-  {
-   "fieldname": "created_at",
-   "fieldtype": "Datetime",
-   "label": "Created At",
-   "read_only": 1
-  }
- ],
- "links": [],
- "modified": "2026-01-08 21:57:57.530596",
- "modified_by": "Administrator",
- "module": "Zakat Pro",
- "name": "Price Source",
- "naming_rule": "Expression",
- "owner": "Administrator",
- "permissions": [
-  {
-   "create": 1,
-   "delete": 1,
-   "read": 1,
-   "role": "System Manager",
-   "write": 1
-  },
-  {
-   "create": 1,
-   "read": 1,
-   "role": "Administrator",
-   "write": 1
-  }
- ],
- "row_format": "Dynamic",
- "sort_field": "modified",
- "sort_order": "DESC",
- "states": [],
- "title_field": "provider"
+  "actions": [],
+  "allow_copy": 0,
+  "allow_events_in_timeline": 0,
+  "allow_guest_to_view": 0,
+  "allow_import": 1,
+  "allow_rename": 0,
+  "autoname": "format:PRC-{asset_type}-{#####}",
+  "beta": 0,
+  "creation": "2025-12-31 02:17:45.968266",
+  "default_view": "List",
+  "description": "Manual or provider-based price table per Zakat Type",
+  "doctype": "DocType",
+  "document_type": "Document",
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "asset_type",
+    "value",
+    "currency",
+    "effective_date",
+    "provider",
+    "created_at"
+  ],
+  "fields": [
+    {
+      "fieldname": "asset_type",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Zakat Type",
+      "options": "Zakat Type",
+      "reqd": 1
+    },
+    {
+      "fieldname": "value",
+      "fieldtype": "Float",
+      "in_list_view": 1,
+      "label": "Value",
+      "reqd": 1
+    },
+    {
+      "default": "YER",
+      "fieldname": "currency",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Currency",
+      "reqd": 1
+    },
+    {
+      "fieldname": "effective_date",
+      "fieldtype": "Date",
+      "in_list_view": 1,
+      "label": "Effective Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "provider",
+      "fieldtype": "Data",
+      "label": "Provider"
+    },
+    {
+      "fieldname": "created_at",
+      "fieldtype": "Datetime",
+      "label": "Created At",
+      "read_only": 1
+    }
+  ],
+  "icon": "octicon octicon-tag",
+  "index_web_pages_for_search": 1,
+  "is_calendar_and_gantt": 0,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-01-14 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Zakat Pro",
+  "name": "Price Source",
+  "naming_rule": "Expression",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "share": 1,
+      "write": 1,
+      "role": "System Manager"
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": []
 }

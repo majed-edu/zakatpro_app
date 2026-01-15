@@ -1,8 +1,286 @@
-# ### إعدادات البيئة والمستخدم (Mohammed Ali)
-# @baseUrl = http://127.0.0.1:8000
-# @apiKey = 5fe2dbe9bca40851
-# @apiSecret = f9fdc494573b437634e71d083df04d52
-# # ------------------------------------------------------------------
+### إعدادات البيئة والمستخدم (Mohammed Ali)
+@baseUrl = http://172.19.113.74:8000
+@apiKey = 0d01ba075f3363e
+@apiSecret = 6fca64fe99de8a7
+# ------------------------------------------------------------------
+
+
+
+
+
+### =====================================================
+### 0) (اختياري) تأكد من الأنواع الموجودة
+### =====================================================
+GET {{baseUrl}}/api/method/zakatpro_app.api.zakat.zakat_types_list
+Authorization: token {{apiKey}}:{{apiSecret}}
+
+### =====================================================
+### 1) FITR (count_based)
+### Price FITR = 1500 YER للفرد
+### Test: 4 أشخاص => total=6000
+### threshold=0 => واجبة
+### rate=1 => zakat=6000
+### Expected zakat_amount = 6000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "FITR",
+  "payload": { "count": 4 }
+}
+
+### =====================================================
+### 2) SILVER (weight_based)
+### Price SILVER = 400 YER/gram
+### Test: 4000g => total=1,600,000
+### threshold=595g => nisab_value=595*400=238,000
+### is_nisab_met = true
+### rate=2.5% => zakat=40,000
+### Expected zakat_amount = 40000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "SILVER",
+  "payload": { "weight": 4000 }
+}
+
+### =====================================================
+### 3) GOLD_21 (weight_based)
+### Price GOLD_21 = 40000 YER/gram
+### Test: 100g => total=4,000,000
+### threshold=85 => nisab_value=3,400,000
+### zakat=100,000
+### Expected zakat_amount = 100000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "gold_21",
+  "payload": { "weight": 300 }
+}
+
+### =====================================================
+### 4) GOLD_24 (weight_based)  (نفس السعر عندك مؤقتاً)
+### Test: 90g => total=3,600,000
+### nisab=85g => 3,400,000
+### zakat=90,000
+### Expected zakat_amount = 90000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "GOLD_24",
+  "payload": { "weight": 90 }
+}
+
+### =====================================================
+### 5) GOLD_18 (weight_based) (نفس السعر عندك مؤقتاً)
+### Test: 85g => بلغ النصاب تماماً
+### total=3,400,000
+### zakat=85,000
+### Expected zakat_amount = 85000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "GOLD_18",
+  "payload": { "weight": 85 }
+}
+
+### =====================================================
+### 6) CROPS_RAIN (weight_based)
+### Price = 600 YER/kg
+### Test: 700kg => total=420,000
+### threshold=653kg => nisab_value=391,800
+### rate=10% => 42,000
+### Expected zakat_amount = 42000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "CROPS_RAIN",
+  "payload": { "weight": 700 }
+}
+
+### =====================================================
+### 7) CROPS_MACHINE (weight_based)
+### نفس الوزن والسعر، rate=5%
+### Expected zakat_amount = 21000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "CROPS_MACHINE",
+  "payload": { "weight": 700 }
+}
+
+### =====================================================
+### 8) HONEY (weight_based)
+### Price HONEY = 8000 YER/kg
+### Test: 100kg => total=800,000
+### threshold=70kg => nisab_value=560,000
+### rate=5% => 40,000
+### Expected zakat_amount = 40000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "HONEY",
+  "payload": { "weight": 100 }
+}
+
+### =====================================================
+### 9) MINERALS (fixed_rate)
+### threshold=0 => واجبة
+### rate=20%
+### Test amount=1,000,000 => zakat=200,000
+### Expected zakat_amount = 200000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "MINERALS",
+  "payload": { "amount": 1000000 }
+}
+
+### =====================================================
+### 10) CASH (fixed_rate) يعتمد على GOLD_21
+### threshold في DB = 85 (جرام)
+### GOLD_21 price = 40000
+### nisab_value = 3,400,000
+### Test: 5,000,000 => zakat=125,000
+### Expected zakat_amount = 125000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "CASH",
+  "payload": { "amount": 500000 }
+}
+
+### =====================================================
+### 11) TRADE (fixed_rate) يعتمد على GOLD_21
+### Test: 3,000,000 => أقل من النصاب => 0
+### Expected zakat_amount = 0 + message (لم يبلغ النصاب)
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "TRADE",
+  "payload": { "amount": 3000000 }
+}
+
+### =====================================================
+### 12) STOCK (fixed_rate) يعتمد على GOLD_21
+### Test: 10,000,000 => zakat=250,000
+### Expected zakat_amount = 250000
+### =====================================================
+POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "type": "STOCK",
+  "payload": { "amount": 10000000 }
+}
+
+### =====================================================
+### (اختياري) Cart + Stripe
+### IMPORTANT:
+### - ستحتاج تلتقط snapshot_id من رد calculate (إما يدوي أو من خلال client variables)
+### - نفس الشيء cart_id
+### =====================================================
+
+### A) مثال cart_create (غيّر snapshot_id حسب ما يطلع لك)
+POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "title": "زكاة",
+  "zakat_type": "STOCK",
+  "amount": 250000,
+  "snapshot_id": "CALC-00000058",
+  "currency": "YER"
+}
+
+### B) مثال initiate_stripe_payment (غيّر cart_id)
+POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+Authorization: token {{apiKey}}:{{apiSecret}}
+Content-Type: application/json
+
+{
+  "cart_id": "CART-00000003",
+  "idempotency_key": "stripe:init:{{apiKey}}:CART-00000003",
+  "order_metadata": {
+    "base_url": "{{baseUrl}}",
+    "note": "Stripe test",
+    "zakat_type": "SILVER",
+    "calculation_snapshot": "CALC-00000057"
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # ### 12. اختبار الدخول كزائر (Guest Access Check)
@@ -327,11 +605,25 @@
 # Content-Type: application/json
 
 # {
+#   "type": "FITR",
+#   "payload": {
+#     "count": 4
+#   }
+# }
+
+
+
+# POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+# Authorization: token {{apiKey}}:{{apiSecret}}
+# Content-Type: application/json
+
+# {
 #   "type": "SILVER",
 #   "payload": {
 #     "weight": 4000
 #   }
 # }
+
 # ### 1. إضافة العنصر الأول (زكاة مال)
 # POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
 # Authorization: token {{apiKey}}:{{apiSecret}}
@@ -340,10 +632,28 @@
 # {
 #     "title": "زكاة المال المدخر",
 #     "zakat_type": "SILVER",
-#     "amount": 4000,
-#     "snapshot_id":"CALC-00000068",
+#     "amount": 1600000.0,
+#     "snapshot_id":"CALC-00000006",
 #     "currency": "YER"
 # }
+
+# # ### 1.1 إنشاء جلسة دفع Stripe (بدون cart_id)
+# # POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# # Authorization: token {{apiKey}}:{{apiSecret}}
+# # Content-Type: application/json
+
+# # {
+# #   "amount": 4000,
+# #   "currency": "YER",
+# #   "order_metadata": {
+# #     "base_url": "{{baseUrl}}",
+# #     "cart_id": "agcatsnb9b",
+# #     "note": "Stripe test",
+# #     "zakat_type": "SILVER",
+# #     "calculation_snapshot": "CALC-00000006"
+
+# #   }
+# # }
 
 # ### 1.1 إنشاء جلسة دفع Stripe (بدون cart_id)
 # POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
@@ -351,17 +661,17 @@
 # Content-Type: application/json
 
 # {
-#   "amount": 4000,
-#   "currency": "YER",
+#   "cart_id": "CART-00000003",
+#   "idempotency_key": "stripe:inite{{apiKey}}:CART-00000003",
 #   "order_metadata": {
 #     "base_url": "{{baseUrl}}",
-#     "cart_id": "agcatsnb9b",
 #     "note": "Stripe test",
 #     "zakat_type": "SILVER",
-#     "calculation_snapshot": "CALC-00000068"
+#     "calculation_snapshot": "CALC-00000006"
 
 #   }
 # }
+
 
 
 # ### 1.2 إنشاء جلسة دفع Stripe (مع cart_id)
@@ -445,57 +755,62 @@
 
 
 
-@baseUrl = http://172.20.97.213:8000
-@token = 0d01ba075f3363e:6fca64fe99de8a7
+# # @baseUrl = http://172.23.136.83:8000
+# # @token = 0d01ba075f3363e:6fca64fe99de8a7
 
-############################################
-### 1️⃣ Calculate Zakat (SILVER)
-############################################
-POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
-Authorization: token {{token}}
-Content-Type: application/json
+# # ############################################
+# # ### 1️⃣ Calculate Zakat (SILVER)
+# # ############################################
+# # POST {{baseUrl}}/api/method/zakatpro_app.api.zakat.calculate
+# # Authorization: token {{token}}
+# # Content-Type: application/json
 
-{
-  "type": "SILVER",
-  "payload": {
-    "weight": 3000
-  }
-}
+# # {
+# #   "type": "SILVER",
+# #   "payload": {
+# #     "weight": 3000
+# #   }
+# # }
 
-############################################
-### 2️⃣ Create / Update Cart
-############################################
-POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
-Authorization: token {{token}}
-Content-Type: application/json
+# # ############################################
+# # ### 2️⃣ Create / Update Cart
+# # ############################################
+# # POST {{baseUrl}}/api/method/zakatpro_app.api.cart.cart_create
+# # Authorization: token {{token}}
+# # Content-Type: application/json
 
-{
-  "title": "Zakat SILVER (3000g)",
-  "amount": 30000,
-  "snapshot_id": "CALC-00000001",
-  "currency": "YER"
-}
+# # {
+# #   "title": "Zakat SILVER (3000g)",
+# #   "amount": 30000,
+# #   "snapshot_id": "CALC-00000004",
+# #   "currency": "YER"
+# # }
 
-############################################
-### 3️⃣ Initiate Stripe Payment (CORRECT)
-### ⚠️ amount / currency NOT sent
-############################################
-POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
-Authorization: token {{token}}
-Content-Type: application/json
+# # ############################################
+# # ### 3️⃣ Initiate Stripe Payment (CORRECT)
+# # ### ⚠️ amount / currency NOT sent
+# # ############################################
+# # POST {{baseUrl}}/api/method/zakatpro_app.api.stripe_integration.initiate_stripe_payment
+# # Authorization: token {{token}}
+# # Content-Type: application/json
 
-{
-  "cart_id": "CART-00000001",
-  "order_metadata": {
-    "base_url": "{{baseUrl}}",
-    "note": "Zakat Silver Payment",
-    "zakat_type": "SILVER",
-    "calculation_snapshot": "CALC-00000001"
-  }
-}
+# # {
+# #   "cart_id": "CART-0000000",
 
-############################################
-### 4️⃣ (Optional) Get Cart Info
-############################################
-GET {{baseUrl}}/api/resource/Cart/CART-00000001
-Authorization: token {{token}}
+# #   "order_metadata": {
+# #     "base_url": "{{baseUrl}}",
+# #     "note": "Zakat Silver Payment",
+# #     "zakat_type": "SILVER",
+# #     "calculation_snapshot": "CALC-00000003"
+# #   }
+# # }
+
+
+ 
+
+
+# # ###########################################
+# # ## 4️⃣ (Optional) Get Cart Info
+# # ###########################################
+# # GET {{baseUrl}}/api/resource/Cart/CART-00000001
+# # Authorization: token {{token}}
